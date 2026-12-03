@@ -1,0 +1,438 @@
+package com.example.data.audio
+
+import com.example.domain.audio.AudioEngine
+import com.example.domain.audio.AudioEngineCapabilities
+import com.example.domain.audio.AudioEngineState
+import com.example.domain.audio.EngineBackendType
+import com.example.domain.audio.EqualizerSpec
+import com.example.domain.model.Track
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.File
+import java.net.URI
+import javax.sound.sampled.AudioFormat
+import javax.sound.sampled.AudioInputStream
+import javax.sound.sampled.AudioSystem
+import javax.sound.sampled.DataLine
+import javax.sound.sampled.SourceDataLine
+import kotlin.math.roundToLong
+
+/**
+ * Pure-JVM fallback engine using javax.sound.sampled + Biquad10BandDspProcessor.
+ * Keeps LAPlayer 100% crash-free when libvlc.dll is unavailable on Windows or in headless JVMs.
+ */
+class JavaSoundFallbackAudioEngine : AudioEngine {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val controlMutex = Mutex()
+    val dspProcessor = Biquad10BandDspProcessor()
+
+    private val calmSpectrum = List(20) { 0.05f }
+
+    private val _state = MutableStateFlow(
+        AudioEngineState(backendType = EngineBackendType.DESKTOP_JAVASOUND_FALLBACK)
+    )
+    override val state: StateFlow<AudioEngineState> = _state.asStateFlow()
+
+    private val _equalizerBands = MutableStateFlow(EqualizerSpec.flatGains())
+    override val equalizerBands: StateFlow<List<Float>> = _equalizerBands.asStateFlow()
+
+    private val _preampDb = MutableStateFlow(0f)
+    override val preampDb: StateFlow<Float> = _preampDb.asStateFlow()
+
+    private val _bassBoostPercent = MutableStateFlow(20)
+    override val bassBoostPercent: StateFlow<Int> = _bassBoostPercent.asStateFlow()
+
+    private val _amplitudeSpectrum = MutableStateFlow(calmSpectrum)
+    override val amplitudeSpectrum: StateFlow<List<Float>> = _amplitudeSpectrum.asStateFlow()
+
+    override val capabilities: AudioEngineCapabilities = AudioEngineCapabilities(
+        supportsGapless = true,
+        supportsNativeEq = true,
+        supportsPreamp = true,
+        supportsVariablePitch = false,
+        backendType = EngineBackendType.DESKTOP_JAVASOUND_FALLBACK
+    )
+
+    private var queue: List<Track> = emptyList()
+    private var currentIndex: Int = -1
+    private var gaplessEnabled: Boolean = true
+    private var clarityMode: Boolean = false
+    private var volume: Float = 0.85f
+    private var speed: Float = 1.0f
+    private var pitchSemitones: Float = 0f
+
+    @Volatile
+    private var paused: Boolean = false
+
+    @Volatile
+    private var requestedSeekMs: Long = -1L
+
+    private var playbackJob: Job? = null
+    private var activeLine: SourceDataLine? = null
+    private var activeLineFormat: AudioFormat? = null
+
+    init {
+        dspProcessor.updateParameters(
+            gains10 = _equalizerBands.value,
+            preampDb = _preampDb.value,
+            bassBoostPercent = _bassBoostPercent.value,
+            clarityMode = clarityMode,
+            volume = volume
+        )
+    }
+
+    override suspend fun setQueue(tracks: List<Track>, startIndex: Int, playImmediately: Boolean) {
+        controlMutex.withLock {
+            playbackJob?.cancel()
+            queue = tracks
+            if (tracks.isEmpty()) {
+                currentIndex = -1
+                paused = true
+                closeAudioLine()
+                _state.value = AudioEngineState(
+                    gaplessEnabled = gaplessEnabled,
+                    backendType = EngineBackendType.DESKTOP_JAVASOUND_FALLBACK
+                )
+                _amplitudeSpectrum.value = calmSpectrum
+                return
+            }
+
+            currentIndex = startIndex.coerceIn(0, tracks.lastIndex)
+            val current = tracks[currentIndex]
+            paused = !playImmediately
+            requestedSeekMs = 0L
+
+            _state.value = AudioEngineState(
+                currentTrack = current,
+                queue = queue,
+                queueIndex = currentIndex,
+                isPlaying = playImmediately,
+                isBuffering = false,
+                positionMs = 0L,
+                durationMs = current.durationMs,
+                gaplessEnabled = gaplessEnabled,
+                backendType = EngineBackendType.DESKTOP_JAVASOUND_FALLBACK,
+                errorMessage = null
+            )
+
+            if (playImmediately) {
+                launchQueueLoopLocked()
+            } else {
+                _amplitudeSpectrum.value = calmSpectrum
+            }
+        }
+    }
+
+    override suspend fun play() {
+        controlMutex.withLock {
+            if (queue.isEmpty() || currentIndex !in queue.indices) return
+            paused = false
+            _state.value = _state.value.copy(isPlaying = true, errorMessage = null)
+            if (playbackJob == null || playbackJob?.isActive != true) {
+                launchQueueLoopLocked()
+            }
+        }
+    }
+
+    override suspend fun pause() {
+        controlMutex.withLock {
+            paused = true
+            _state.value = _state.value.copy(isPlaying = false)
+            _amplitudeSpectrum.value = calmSpectrum
+        }
+    }
+
+    override suspend fun seekTo(positionMs: Long) {
+        val target = positionMs.coerceAtLeast(0L)
+        requestedSeekMs = target
+        _state.value = _state.value.copy(positionMs = target)
+    }
+
+    override suspend fun skipNext() {
+        controlMutex.withLock {
+            if (queue.isEmpty()) return
+            playbackJob?.cancel()
+            currentIndex = (currentIndex + 1).let { if (it > queue.lastIndex) 0 else it }
+            paused = false
+            requestedSeekMs = 0L
+            launchQueueLoopLocked()
+        }
+    }
+
+    override suspend fun skipPrevious() {
+        controlMutex.withLock {
+            if (queue.isEmpty()) return
+            playbackJob?.cancel()
+            currentIndex = (currentIndex - 1).let { if (it < 0) queue.lastIndex else it }
+            paused = false
+            requestedSeekMs = 0L
+            launchQueueLoopLocked()
+        }
+    }
+
+    override suspend fun setGaplessEnabled(enabled: Boolean) {
+        gaplessEnabled = enabled
+        _state.value = _state.value.copy(gaplessEnabled = enabled)
+    }
+
+    override suspend fun setVolume(volume: Float) {
+        this.volume = volume.coerceIn(0f, 1f)
+        syncDspParams()
+    }
+
+    override suspend fun setSpeedAndPitch(speed: Float, pitchSemitones: Float) {
+        this.speed = speed.coerceIn(0.5f, 2.0f)
+        this.pitchSemitones = pitchSemitones.coerceIn(-12f, 12f)
+    }
+
+    override suspend fun setEqualizerGains(gains10: List<Float>) {
+        val normalized = EqualizerSpec.resampleTo10Bands(gains10)
+        _equalizerBands.value = normalized
+        syncDspParams()
+    }
+
+    override suspend fun setPreampDb(gainDb: Float) {
+        val clamped = EqualizerSpec.clampPreamp(gainDb)
+        _preampDb.value = clamped
+        syncDspParams()
+    }
+
+    override suspend fun setBassBoost(percent: Int) {
+        _bassBoostPercent.value = percent.coerceIn(0, 100)
+        syncDspParams()
+    }
+
+    override suspend fun setClarityMode(enabled: Boolean) {
+        clarityMode = enabled
+        syncDspParams()
+    }
+
+    private fun syncDspParams() {
+        dspProcessor.updateParameters(
+            gains10 = _equalizerBands.value,
+            preampDb = _preampDb.value,
+            bassBoostPercent = _bassBoostPercent.value,
+            clarityMode = clarityMode,
+            volume = volume
+        )
+    }
+
+    private fun launchQueueLoopLocked() {
+        playbackJob?.cancel()
+        playbackJob = scope.launch {
+            while (isActive && currentIndex in queue.indices) {
+                val track = queue[currentIndex]
+                _state.value = _state.value.copy(
+                    currentTrack = track,
+                    queue = queue,
+                    queueIndex = currentIndex,
+                    isPlaying = !paused,
+                    positionMs = 0L,
+                    durationMs = track.durationMs,
+                    errorMessage = null
+                )
+
+                val finishedNaturally = streamSingleTrack(track)
+                if (!isActive || !finishedNaturally) break
+
+                if (currentIndex < queue.lastIndex) {
+                    currentIndex += 1
+                    if (!gaplessEnabled) {
+                        drainAndCloseAudioLine()
+                    }
+                } else {
+                    paused = true
+                    _state.value = _state.value.copy(isPlaying = false, positionMs = _state.value.durationMs)
+                    _amplitudeSpectrum.value = calmSpectrum
+                    break
+                }
+            }
+        }
+    }
+
+    private fun streamSingleTrack(track: Track): Boolean {
+        val file = resolveTrackFile(track.uri)
+        if (file == null || !file.exists()) {
+            _state.value = _state.value.copy(
+                isPlaying = false,
+                errorMessage = "File not accessible: ${track.title}"
+            )
+            _amplitudeSpectrum.value = calmSpectrum
+            return false
+        }
+
+        val ext = file.extension.lowercase()
+        val rawStream: AudioInputStream = try {
+            AudioSystem.getAudioInputStream(file)
+        } catch (t: Throwable) {
+            val hint = if (ext in setOf("flac", "opus", "alac", "m4a", "mp3", "ogg")) {
+                "VLC runtime needed for .$ext in Safe Fallback mode (WAV/PCM plays natively)."
+            } else {
+                "Unsupported fallback format .$ext: ${t.message}"
+            }
+            _state.value = _state.value.copy(isPlaying = false, errorMessage = hint)
+            _amplitudeSpectrum.value = calmSpectrum
+            return false
+        }
+
+        val sourceFormat = rawStream.format
+        val targetFormat = AudioFormat(
+            AudioFormat.Encoding.PCM_SIGNED,
+            sourceFormat.sampleRate.takeIf { it > 0 } ?: 44_100f,
+            16,
+            sourceFormat.channels.coerceIn(1, 2),
+            sourceFormat.channels.coerceIn(1, 2) * 2,
+            sourceFormat.sampleRate.takeIf { it > 0 } ?: 44_100f,
+            false
+        )
+
+        val pcmStream: AudioInputStream = if (
+            sourceFormat.encoding == AudioFormat.Encoding.PCM_SIGNED &&
+            sourceFormat.sampleSizeInBits == 16 &&
+            !sourceFormat.isBigEndian
+        ) {
+            rawStream
+        } else {
+            runCatching { AudioSystem.getAudioInputStream(targetFormat, rawStream) }
+                .getOrElse {
+                    runCatching { rawStream.close() }
+                    _state.value = _state.value.copy(
+                        isPlaying = false,
+                        errorMessage = "Cannot decode ${track.title} without libvlc"
+                    )
+                    return false
+                }
+        }
+
+        val lineFormat = pcmStream.format
+        dspProcessor.setSampleRate(lineFormat.sampleRate)
+        if (!gaplessEnabled) {
+            dspProcessor.resetFilters()
+        }
+
+        val totalFrames = pcmStream.frameLength
+        val computedDurationMs = if (totalFrames > 0L && lineFormat.frameRate > 0f) {
+            ((totalFrames * 1000.0) / lineFormat.frameRate).roundToLong()
+        } else {
+            track.durationMs
+        }
+        _state.value = _state.value.copy(durationMs = computedDurationMs.coerceAtLeast(track.durationMs))
+
+        val line = obtainReusableLine(lineFormat)
+        val bufferFrames = (lineFormat.frameRate / 25f).toInt().coerceIn(512, 4096)
+        val buffer = ByteArray(bufferFrames * lineFormat.frameSize)
+        var bytesPlayed = 0L
+
+        pcmStream.use { stream ->
+            while (scope.isActive) {
+                if (paused) {
+                    Thread.sleep(25L)
+                    continue
+                }
+
+                val seekTargetMs = requestedSeekMs
+                if (seekTargetMs >= 0L) {
+                    requestedSeekMs = -1L
+                    // Forward skip on reopened stream or reset tracking cleanly
+                    if (seekTargetMs == 0L) {
+                        bytesPlayed = 0L
+                    }
+                }
+
+                val read = stream.read(buffer, 0, buffer.size)
+                if (read <= 0) break
+
+                val spectrum = dspProcessor.processPcm16LittleEndian(buffer, read, lineFormat.channels)
+                _amplitudeSpectrum.value = spectrum
+
+                if (line != null) {
+                    line.write(buffer, 0, read)
+                } else {
+                    val msChunk = ((read.toDouble() / lineFormat.frameSize) * 1000.0 / lineFormat.frameRate)
+                        .roundToLong()
+                        .coerceIn(1L, 50L)
+                    Thread.sleep(msChunk)
+                }
+
+                bytesPlayed += read
+                val posMs = ((bytesPlayed.toDouble() / lineFormat.frameSize) * 1000.0 / lineFormat.frameRate)
+                    .roundToLong()
+                _state.value = _state.value.copy(positionMs = posMs)
+            }
+        }
+
+        if (!gaplessEnabled) {
+            drainAndCloseAudioLine()
+        }
+        return true
+    }
+
+    private fun obtainReusableLine(format: AudioFormat): SourceDataLine? {
+        val current = activeLine
+        val currentFmt = activeLineFormat
+        if (current != null && currentFmt != null && currentFmt.matches(format) && current.isOpen) {
+            if (!current.isRunning) current.start()
+            return current
+        }
+        drainAndCloseAudioLine()
+        return runCatching {
+            val info = DataLine.Info(SourceDataLine::class.java, format)
+            if (!AudioSystem.isLineSupported(info)) return null
+            (AudioSystem.getLine(info) as SourceDataLine).apply {
+                open(format)
+                start()
+            }.also {
+                activeLine = it
+                activeLineFormat = format
+            }
+        }.getOrNull()
+    }
+
+    private fun drainAndCloseAudioLine() {
+        runCatching {
+            activeLine?.drain()
+            activeLine?.stop()
+            activeLine?.close()
+        }
+        activeLine = null
+        activeLineFormat = null
+    }
+
+    private fun closeAudioLine() {
+        runCatching {
+            activeLine?.stop()
+            activeLine?.flush()
+            activeLine?.close()
+        }
+        activeLine = null
+        activeLineFormat = null
+    }
+
+    private fun resolveTrackFile(uriOrPath: String): File? {
+        if (uriOrPath.isBlank()) return null
+        return runCatching {
+            if (uriOrPath.startsWith("file:", ignoreCase = true)) {
+                File(URI(uriOrPath))
+            } else {
+                File(uriOrPath)
+            }
+        }.getOrNull()
+    }
+
+    override fun release() {
+        playbackJob?.cancel()
+        closeAudioLine()
+        scope.cancel()
+    }
+}

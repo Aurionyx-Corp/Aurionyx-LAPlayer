@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "languages": ["en", "ru", "uk", "be", "pl", "kk", "bg", "zh"],
+  "notes": "Shared built-in zero-network emergency glossary packed in composeResources for Android and Windows Desktop."
+}

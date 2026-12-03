@@ -1,0 +1,1 @@
+sed -i '/var showSubtitleMenu by remember/a\    var showSpeedMenu by remember { mutableStateOf(false) }\n    var showQualityMenu by remember { mutableStateOf(false) }\n    var showOrientationMenu by remember { mutableStateOf(false) }' app/src/main/java/com/example/presentation/screens/VideoScreen.kt
