@@ -2,6 +2,9 @@ name: Windows Desktop Build
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
   push:
     branches:
       - ai/windows-desktop-audit
@@ -10,6 +13,7 @@ on:
       - "shared/**"
       - "desktopApp/**"
       - "gradle/**"
+      - "gradlew.bat"
       - "build.gradle.kts"
       - "settings.gradle.kts"
       - "gradle.properties"
@@ -51,15 +55,13 @@ jobs:
           }
           Add-Content -Path $env:GITHUB_PATH -Value $bin
 
-      - name: Set up Gradle 9.3.1
+      - name: Set up Gradle from the project wrapper
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.3.1"
 
       - name: Build Windows installers
         shell: pwsh
         run: |
-          gradle :desktopApp:packageExe :desktopApp:packageMsi --no-daemon --stacktrace
+          .\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi --no-daemon --stacktrace
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
