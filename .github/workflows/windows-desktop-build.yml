@@ -31,13 +31,28 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK platform 36.1
+      - name: Configure Android SDK for Gradle
         shell: pwsh
         run: |
-          sdkmanager --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools"
+          $sdk = "C:\\Android\\android-sdk"
+          if (-not (Test-Path $sdk)) {
+            throw "Android SDK was not found at $sdk on the hosted runner."
+          }
+          Add-Content -Path $env:GITHUB_ENV -Value "ANDROID_HOME=$sdk"
+          Add-Content -Path $env:GITHUB_ENV -Value "ANDROID_SDK_ROOT=$sdk"
+          $sdkManager = Join-Path $sdk "cmdline-tools\\latest\\bin\\sdkmanager.bat"
+          if (-not (Test-Path $sdkManager)) {
+            $sdkManager = Get-ChildItem (Join-Path $sdk "cmdline-tools") -Directory |
+              Sort-Object Name -Descending |
+              ForEach-Object { Join-Path $_.FullName "bin\\sdkmanager.bat" } |
+              Where-Object { Test-Path $_ } |
+              Select-Object -First 1
+          }
+          if (-not $sdkManager) {
+            throw "Android SDK command-line tools were not found."
+          }
+          & $sdkManager --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools"
+          if ($LASTEXITCODE -ne 0) { throw "Android SDK package installation failed." }
 
       - name: Install WiX Toolset for jpackage
         shell: pwsh
