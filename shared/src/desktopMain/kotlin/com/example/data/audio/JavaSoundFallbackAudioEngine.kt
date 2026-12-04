@@ -276,8 +276,8 @@ class JavaSoundFallbackAudioEngine : AudioEngine {
         val rawStream: AudioInputStream = try {
             AudioSystem.getAudioInputStream(file)
         } catch (t: Throwable) {
-            val hint = if (ext in setOf("flac", "opus", "alac", "m4a", "mp3", "ogg")) {
-                "VLC runtime needed for .$ext in Safe Fallback mode (WAV/PCM plays natively)."
+            val hint = if (ext in setOf("flac", "opus", "alac", "m4a", "ogg")) {
+                "VLC runtime needed for .$ext in Safe Fallback mode (MP3 and WAV/PCM may play natively)."
             } else {
                 "Unsupported fallback format .$ext: ${t.message}"
             }
