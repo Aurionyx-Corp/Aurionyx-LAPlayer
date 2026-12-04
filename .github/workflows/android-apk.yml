@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - ai/windows-audio-playback-fix
+      - fix/android-stable-signing
     paths:
       - "app/**"
       - "shared/**"
@@ -38,6 +39,28 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      # Keep one debug signing key across GitHub-hosted runners. Without this,
+      # every CI run creates a new key and Android rejects updates as a signature conflict.
+      - name: Restore stable Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: laplayer-android-debug-signing-v1
+
+      - name: Create stable Android debug signing key if missing
+        shell: bash
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v \\
+              -keystore ~/.android/debug.keystore \\
+              -storepass android \\
+              -alias androiddebugkey \\
+              -keypass android \\
+              -dname "CN=Android Debug,O=Android,C=US" \\
+              -keyalg RSA -keysize 2048 -validity 10000
+          fi
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
