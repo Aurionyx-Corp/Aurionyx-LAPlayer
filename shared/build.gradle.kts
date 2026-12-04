@@ -54,6 +54,8 @@ kotlin {
             implementation(compose.desktop.common)
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.vlcj)
+            // Java Sound MP3 SPI: enables MP3 decoding when the optional VLC runtime is absent.
+            implementation("com.googlecode.soundlibs:mp3spi:1.9.5")
         }
     }
 }
