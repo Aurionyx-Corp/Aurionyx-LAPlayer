@@ -452,7 +452,7 @@ class JavaSoundFallbackAudioEngine : AudioEngine {
             if (skipped > 0L) {
                 remaining -= skipped
             } else {
-                val read = stream.read(scratch, 0, minOf(chunkSize, remaining.toInt()))
+                val read = stream.read(scratch, 0, chunkSize)
                 if (read <= 0) break
                 remaining -= read
             }
