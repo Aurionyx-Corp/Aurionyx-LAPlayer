@@ -78,7 +78,7 @@ jobs:
           $archive = Join-Path $env:RUNNER_TEMP "vlc-$version-win64.zip"
           $extract = Join-Path $env:RUNNER_TEMP "vlc-extracted"
           $url = "https://downloads.videolan.org/videolan/vlc/$version/win64/vlc-$version-win64.zip"
-          $expectedSha256 = "93d34578352c50936da35c01e7f358a9b36395b350ee44096f2d3837f42a08a9"
+          $expectedSha256 = "fcf30850371ad10c9373cc4f0f4501e7dee49e3e9ae9f20c72fb2661a1ca6323"
 
           Invoke-WebRequest -Uri $url -OutFile $archive
           $archiveSize = (Get-Item -Path $archive).Length
