@@ -60,7 +60,7 @@ jobs:
         shell: pwsh
         run: |
           choco install wixtoolset --yes --no-progress
-          $wix = Get-ChildItem "C:\Program Files (x86)" -Directory -Filter "WiX Toolset*" |
+          $wix = Get-ChildItem "C:\\Program Files (x86)" -Directory -Filter "WiX Toolset*" |
             Sort-Object Name -Descending |
             Select-Object -First 1
           if ($null -eq $wix) {
@@ -115,7 +115,7 @@ jobs:
       - name: Build Windows installers
         shell: pwsh
         run: |
-          .\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi --no-daemon --stacktrace
+          .\\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi --no-daemon --no-configuration-cache --stacktrace
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
