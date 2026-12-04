@@ -216,7 +216,11 @@ fun DesktopLibraryPane(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     BoxWithConstraints {
-                        val artworkSize = if (maxWidth < 380.dp) 148.dp else 190.dp
+                        val artworkSize = when {
+                            maxWidth < 340.dp -> 132.dp
+                            maxWidth < 390.dp -> 160.dp
+                            else -> 210.dp
+                        }
                         CoverArtwork(
                             track = activeTrack,
                             modifier = Modifier.size(artworkSize),
