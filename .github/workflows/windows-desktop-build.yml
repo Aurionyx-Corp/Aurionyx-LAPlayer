@@ -1,3 +1,6 @@
+permissions:
+  contents: write
+
 name: Windows Desktop Build
 
 on:
@@ -117,10 +120,20 @@ jobs:
         run: |
           .\\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi --no-daemon --no-configuration-cache --stacktrace
 
-      - name: Upload Windows build
+      - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
         with:
           name: LAPlayer-Windows-5-NEXT
           path: desktopApp/build/compose/binaries/**
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish Windows installers to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v5.0.0
+          name: LAPlayer 5 NEXT
+          prerelease: true
+          files: |
+            desktopApp/build/compose/binaries/**/*.exe
+            desktopApp/build/compose/binaries/**/*.msi
