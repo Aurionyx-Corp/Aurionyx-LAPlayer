@@ -150,28 +150,7 @@ fun DesktopLibraryPane(
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "${tracks.size} ${strings.tracks}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.textSecondary
-                    )
-                    if (controller.isScanning) {
-                        Text(
-                            text = strings.scanning,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.accentCyan
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(14.dp))
 
                 if (tracks.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
