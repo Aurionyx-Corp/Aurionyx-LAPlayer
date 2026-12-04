@@ -81,8 +81,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "LAPlayer"
-            packageVersion = "4.0.0"
-            description = "LAPlayer Studio Audio & Video Player"
+            packageVersion = "5.0.0"
+            description = "LAPlayer 5 NEXT — Aurionyx Studio Audio & Video Player"
             vendor = "Aurionyx"
 
             // Bundles staged Windows native runtimes under app/resources/windows/.
