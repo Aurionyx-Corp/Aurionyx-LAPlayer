@@ -21,6 +21,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.awt.GraphicsEnvironment
 import java.io.File
 import java.net.URI
 import javax.sound.sampled.AudioFormat
@@ -269,7 +270,19 @@ class JavaSoundFallbackAudioEngine : AudioEngine {
                     errorMessage = null
                 )
 
-                val finishedNaturally = streamSingleTrack(track)
+                val finishedNaturally = try {
+                    streamSingleTrack(track)
+                } catch (failure: Throwable) {
+                    // Cancellation is expected when the user changes tracks or seeks.
+                    if (!isActive) break
+                    _state.value = _state.value.copy(
+                        isPlaying = false,
+                        isBuffering = false,
+                        errorMessage = "Playback failed for ${track.title}: ${failure.message ?: failure::class.simpleName}"
+                    )
+                    _amplitudeSpectrum.value = calmSpectrum
+                    false
+                }
                 if (!isActive || !finishedNaturally) break
 
                 if (currentIndex < queue.lastIndex) {
@@ -381,6 +394,16 @@ class JavaSoundFallbackAudioEngine : AudioEngine {
         val absoluteStartMs = (if (track.isCueVirtual) track.cueStartMs else 0L) + seekPositionMs
         val bytesToSkip = millisecondsToPcmBytes(absoluteStartMs, frameRate, frameSize)
         val line = obtainReusableLine(lineFormat)
+        if (line == null && !GraphicsEnvironment.isHeadless()) {
+            pcmStream.close()
+            _state.value = _state.value.copy(
+                isPlaying = false,
+                isBuffering = false,
+                errorMessage = "No compatible Windows audio output device is available. Check the selected playback device and system volume."
+            )
+            _amplitudeSpectrum.value = calmSpectrum
+            return false
+        }
         val bufferFrames = (frameRate / 25f).toInt().coerceIn(512, 4096)
         val buffer = ByteArray(bufferFrames * frameSize)
         var bytesPlayed = 0L
