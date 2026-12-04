@@ -1,6 +1,7 @@
 package com.example.desktop
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,6 +91,27 @@ fun DesktopLibraryPane(
             Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = strings.audioTab,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.textPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = if (controller.isScanning) strings.scanning else "${tracks.size} ${strings.tracks}",
+                        color = colors.accentCyan,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -99,6 +121,7 @@ fun DesktopLibraryPane(
                         singleLine = true,
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         placeholder = { Text(strings.searchPlaceholder) },
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .weight(1f)
                             .harmonyKeyboardField(
@@ -394,7 +417,15 @@ private fun DesktopTrackRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(if (isActive) colors.primary.copy(alpha = 0.16f) else colors.surfaceCard)
+            .background(
+                if (isActive) colors.primary.copy(alpha = 0.17f)
+                else colors.surfaceCard.copy(alpha = 0.72f)
+            )
+            .border(
+                width = 1.dp,
+                color = if (isActive) colors.accentCyan.copy(alpha = 0.48f) else colors.glassBorder,
+                shape = RoundedCornerShape(14.dp)
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp)
             .testTag("desktop_track_${track.id}"),
@@ -426,13 +457,20 @@ private fun DesktopTrackRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Text(
-            text = track.format,
-            fontFamily = LocalLiquidMonoFontFamily.current,
-            fontSize = 11.sp,
-            color = colors.primary,
-            fontWeight = FontWeight.Bold
-        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(9.dp))
+                .background(colors.primary.copy(alpha = 0.13f))
+                .padding(horizontal = 9.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = track.format,
+                fontFamily = LocalLiquidMonoFontFamily.current,
+                fontSize = 10.sp,
+                color = colors.accentCyan,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
 
