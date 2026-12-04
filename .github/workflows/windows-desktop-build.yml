@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - ai/windows-desktop-audit
+      - ai/windows-audio-playback-fix
     paths:
       - "app/**"
       - "shared/**"
