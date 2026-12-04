@@ -29,8 +29,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build Windows installers
-        shell: pwsh
-        run: .\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi
+        shell: bash
+        run: ./gradlew :desktopApp:packageExe :desktopApp:packageMsi
 
       - name: Upload Windows installers
         uses: actions/upload-artifact@v4
