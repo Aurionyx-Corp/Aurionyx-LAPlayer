@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -214,12 +215,15 @@ fun DesktopLibraryPane(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    CoverArtwork(
-                        track = activeTrack,
-                        modifier = Modifier.size(210.dp),
-                        shape = RoundedCornerShape(28.dp),
-                        isPlaying = engineState.isPlaying
-                    )
+                    BoxWithConstraints {
+                        val artworkSize = if (maxWidth < 380.dp) 148.dp else 190.dp
+                        CoverArtwork(
+                            track = activeTrack,
+                            modifier = Modifier.size(artworkSize),
+                            shape = RoundedCornerShape(26.dp),
+                            isPlaying = engineState.isPlaying
+                        )
+                    }
                     Text(
                         text = activeTrack?.title ?: strings.nowPlaying,
                         style = MaterialTheme.typography.titleLarge,
