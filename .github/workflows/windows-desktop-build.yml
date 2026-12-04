@@ -71,6 +71,38 @@ jobs:
           }
           Add-Content -Path $env:GITHUB_PATH -Value $bin
 
+      - name: Download and stage official VLC runtime
+        shell: pwsh
+        run: |
+          $version = "3.0.24"
+          $archive = Join-Path $env:RUNNER_TEMP "vlc-$version-win64.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "vlc-extracted"
+          $url = "https://get.videolan.org/vlc/$version/win64/vlc-$version-win64.zip"
+          $expectedSha256 = "fcf30850371ad10c9373cc4f0f4501e7dee49e3e9ae9f20c72fb2661a1ca6323"
+
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          $actualSha256 = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -ne $expectedSha256) {
+            throw "VLC archive checksum mismatch. Expected $expectedSha256, got $actualSha256."
+          }
+
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $vlcRoot = Get-ChildItem $extract -Directory |
+            Where-Object { Test-Path (Join-Path $_.FullName "libvlc.dll") } |
+            Select-Object -First 1
+          if ($null -eq $vlcRoot) {
+            throw "The official VLC archive did not contain libvlc.dll."
+          }
+
+          $destination = Join-Path $env:GITHUB_WORKSPACE "desktopApp/resources/windows/vlc"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -Path (Join-Path $vlcRoot.FullName "*") -Destination $destination -Recurse -Force
+
+          if (-not (Test-Path (Join-Path $destination "libvlccore.dll")) -or
+              -not (Test-Path (Join-Path $destination "plugins"))) {
+            throw "The staged VLC runtime is incomplete."
+          }
+
       - name: Set up Gradle from the project wrapper
         uses: gradle/actions/setup-gradle@v4
 
