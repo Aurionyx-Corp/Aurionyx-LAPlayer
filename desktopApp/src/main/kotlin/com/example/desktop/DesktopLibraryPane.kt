@@ -83,7 +83,7 @@ fun DesktopLibraryPane(
         // Left List Pane
         LiquidGlassCard(
             modifier = Modifier
-                .weight(1.25f)
+                .weight(1.15f)
                 .fillMaxHeight(),
             shape = RoundedCornerShape(24.dp),
             border = colors.glassBorder
@@ -223,7 +223,7 @@ fun DesktopLibraryPane(
         // Right Detail / Now Playing Pane
         LiquidGlassCard(
             modifier = Modifier
-                .weight(0.95f)
+                .weight(1.05f)
                 .fillMaxHeight(),
             shape = RoundedCornerShape(24.dp),
             border = colors.glowBorder
@@ -238,6 +238,13 @@ fun DesktopLibraryPane(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Text(
+                        text = strings.nowPlaying.uppercase(),
+                        color = colors.accentCyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.8.sp
+                    )
                     BoxWithConstraints {
                         val artworkSize = when {
                             maxWidth < 340.dp -> 132.dp
