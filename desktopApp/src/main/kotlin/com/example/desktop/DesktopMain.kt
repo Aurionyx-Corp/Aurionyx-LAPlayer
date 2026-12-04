@@ -151,7 +151,17 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                             containerColor = colors.bottomBarGlass.copy(alpha = 0.72f),
                             modifier = Modifier.fillMaxHeight().width(84.dp)
                         ) {
-                            Spacer(Modifier.weight(0.2f))
+                            Spacer(Modifier.height(18.dp))
+                            Box(
+                                modifier = Modifier
+                                    .padding(bottom = 18.dp)
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(15.dp))
+                                    .background(colors.primaryGradient),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("LA", color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                            }
                             NavigationRailItem(
                                 selected = controller.activeTab == DesktopTab.LIBRARY,
                                 onClick = { controller.activeTab = DesktopTab.LIBRARY },
@@ -216,12 +226,21 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "${strings.appTitle} Studio",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = colors.textPrimary,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "AURIONYX  /  AUDIO EXPERIENCE",
+                                        color = colors.accentCyan,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp,
+                                        letterSpacing = 1.5.sp
+                                    )
+                                    Text(
+                                        text = "${strings.appTitle} Studio",
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = colors.textPrimary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
 
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
