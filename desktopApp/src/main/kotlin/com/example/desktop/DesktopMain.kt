@@ -45,6 +45,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -72,13 +73,14 @@ fun main() = application {
         onDispose { controller.shutdown() }
     }
 
-    val windowState = rememberWindowState(width = 1220.dp, height = 800.dp)
+    val windowState = rememberWindowState(width = 1360.dp, height = 860.dp)
     Window(
         onCloseRequest = {
             controller.shutdown()
             exitApplication()
         },
         state = windowState,
+        minimumSize = DpSize(980.dp, 680.dp),
         title = "${SharedBuildInfo.APP_NAME} ${SharedBuildInfo.VERSION_NAME}"
     ) {
         LAPlayerDesktopApp(controller = controller)
