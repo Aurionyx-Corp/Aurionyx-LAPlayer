@@ -100,7 +100,7 @@ compose.desktop {
 }
 
 // Ensure jpackage and the desktop classpath both receive the same original LAPlayer artwork.
-tasks.named("processResources") {
+tasks.withType<org.gradle.language.jvm.tasks.ProcessResources>().configureEach {
     from(launcherPng) { rename { "laplayer-icon.png" } }
 }
 tasks.matching { it.name == "packageExe" || it.name == "packageMsi" }
