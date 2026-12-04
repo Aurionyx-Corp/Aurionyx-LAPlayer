@@ -120,7 +120,7 @@ jobs:
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
-          name: LAPlayer-Windows-4.0.0
+          name: LAPlayer-Windows-5-NEXT
           path: desktopApp/build/compose/binaries/**
           if-no-files-found: error
           retention-days: 14
