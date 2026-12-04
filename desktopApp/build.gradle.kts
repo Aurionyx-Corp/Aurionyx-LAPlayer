@@ -99,6 +99,9 @@ compose.desktop {
     }
 }
 
-// Ensure jpackage sees the generated custom icon before either installer is assembled.
+// Ensure jpackage and the desktop classpath both receive the same original LAPlayer artwork.
+tasks.named("processResources") {
+    from(launcherPng) { rename { "laplayer-icon.png" } }
+}
 tasks.matching { it.name == "packageExe" || it.name == "packageMsi" }
     .configureEach { dependsOn(generateWindowsIcon) }
