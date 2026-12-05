@@ -412,7 +412,7 @@ private fun DesktopTrackRow(
             )
             .border(
                 width = 1.dp,
-                color = if (isActive) colors.accentCyan.copy(alpha = 0.48f) else colors.glassBorder,
+                color = if (isActive) colors.accentCyan.copy(alpha = 0.48f) else colors.textTertiary.copy(alpha = 0.18f),
                 shape = RoundedCornerShape(14.dp)
             )
             .clickable(onClick = onClick)
