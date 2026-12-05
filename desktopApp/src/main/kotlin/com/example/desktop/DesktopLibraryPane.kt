@@ -396,6 +396,7 @@ fun DesktopLibraryPane(
         }
     }
 }
+}
 
 @Composable
 private fun DesktopTrackRow(
