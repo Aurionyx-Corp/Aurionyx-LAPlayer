@@ -46,7 +46,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -81,7 +80,6 @@ fun main() = application {
             exitApplication()
         },
         state = windowState,
-        minimumSize = DpSize(980.dp, 680.dp),
         title = "${SharedBuildInfo.APP_NAME} ${SharedBuildInfo.VERSION_NAME}"
     ) {
         LAPlayerDesktopApp(controller = controller)
