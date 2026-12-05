@@ -63,6 +63,13 @@ fun DesktopStudioEqPane(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
+                        text = "AURIONYX  /  SOUND STUDIO",
+                        color = colors.accentCyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.5.sp
+                    )
+                    Text(
                         text = strings.equalizer,
                         style = MaterialTheme.typography.titleLarge,
                         color = colors.textPrimary
