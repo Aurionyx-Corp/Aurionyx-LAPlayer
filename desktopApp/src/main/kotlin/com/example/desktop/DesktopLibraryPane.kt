@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -65,6 +69,7 @@ import com.example.presentation.localization.AppStrings
 import com.example.presentation.theme.LocalLiquidColors
 import com.example.presentation.theme.LocalLiquidMonoFontFamily
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DesktopLibraryPane(
     controller: DesktopController,
@@ -78,15 +83,15 @@ fun DesktopLibraryPane(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val compactLayout = maxWidth < 1120.dp
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 12.dp else 16.dp)
+        FlowRow(
+            modifier = if (compactLayout) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxSize(),
+            maxItemsInEachRow = if (compactLayout) 1 else 2,
+            horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compactLayout) 12.dp else 0.dp)
         ) {
         // Left List Pane
         LiquidGlassCard(
-            modifier = Modifier
-                .weight(if (compactLayout) 1.18f else 1.15f)
-                .fillMaxHeight(),
+            modifier = if (compactLayout) Modifier.fillMaxWidth().height(maxHeight * 0.62f) else Modifier.weight(1.15f).fillMaxHeight(),
             shape = RoundedCornerShape(24.dp),
             border = colors.glassBorder
         ) {
@@ -203,9 +208,7 @@ fun DesktopLibraryPane(
 
         // Right Detail / Now Playing Pane
         LiquidGlassCard(
-            modifier = Modifier
-                .weight(if (compactLayout) 0.92f else 1.05f)
-                .fillMaxHeight(),
+            modifier = if (compactLayout) Modifier.fillMaxWidth().height(maxHeight * 0.72f) else Modifier.weight(1.05f).fillMaxHeight(),
             shape = RoundedCornerShape(24.dp),
             border = colors.glowBorder
         ) {
@@ -389,7 +392,6 @@ fun DesktopLibraryPane(
                     }
                 }
             }
-        }
         }
     }
 }
