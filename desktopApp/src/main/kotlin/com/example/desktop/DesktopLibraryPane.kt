@@ -83,6 +83,7 @@ fun DesktopLibraryPane(
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val compactLayout = maxWidth < 1120.dp
+        val paneHeight = maxHeight
         FlowRow(
             modifier = if (compactLayout) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxSize(),
             maxItemsInEachRow = if (compactLayout) 1 else 2,
@@ -91,7 +92,7 @@ fun DesktopLibraryPane(
         ) {
         // Left List Pane
         LiquidGlassCard(
-            modifier = if (compactLayout) Modifier.fillMaxWidth().height(maxHeight * 0.62f) else Modifier.weight(1.15f).fillMaxHeight(),
+            modifier = if (compactLayout) Modifier.fillMaxWidth().height(paneHeight * 0.62f) else Modifier.weight(1.15f).fillMaxHeight(),
             shape = RoundedCornerShape(24.dp),
             border = colors.glassBorder
         ) {
@@ -208,7 +209,7 @@ fun DesktopLibraryPane(
 
         // Right Detail / Now Playing Pane
         LiquidGlassCard(
-            modifier = if (compactLayout) Modifier.fillMaxWidth().height(maxHeight * 0.72f) else Modifier.weight(1.05f).fillMaxHeight(),
+            modifier = if (compactLayout) Modifier.fillMaxWidth().height(paneHeight * 0.72f) else Modifier.weight(1.05f).fillMaxHeight(),
             shape = RoundedCornerShape(24.dp),
             border = colors.glowBorder
         ) {
