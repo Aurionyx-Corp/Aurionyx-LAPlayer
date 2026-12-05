@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -72,7 +73,7 @@ fun main() = application {
         onDispose { controller.shutdown() }
     }
 
-    val windowState = rememberWindowState(width = 1220.dp, height = 800.dp)
+    val windowState = rememberWindowState(width = 1360.dp, height = 860.dp)
     Window(
         onCloseRequest = {
             controller.shutdown()
@@ -147,9 +148,19 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                     Row(modifier = Modifier.fillMaxSize()) {
                         NavigationRail(
                             containerColor = colors.bottomBarGlass.copy(alpha = 0.72f),
-                            modifier = Modifier.fillMaxHeight().width(84.dp)
+                            modifier = Modifier.fillMaxHeight().width(88.dp)
                         ) {
-                            Spacer(Modifier.weight(0.2f))
+                            Spacer(Modifier.height(18.dp))
+                            Box(
+                                modifier = Modifier
+                                    .padding(bottom = 18.dp)
+                                    .size(46.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(colors.primaryGradient),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("LA", color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                            }
                             NavigationRailItem(
                                 selected = controller.activeTab == DesktopTab.LIBRARY,
                                 onClick = { controller.activeTab = DesktopTab.LIBRARY },
@@ -214,12 +225,21 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "${strings.appTitle} Studio",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = colors.textPrimary,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "AURIONYX  /  LIQUID HARMONY  /  5 NEXT",
+                                        color = colors.accentCyan,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp,
+                                        letterSpacing = 1.5.sp
+                                    )
+                                    Text(
+                                        text = "${strings.appTitle} Studio",
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = colors.textPrimary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
 
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
