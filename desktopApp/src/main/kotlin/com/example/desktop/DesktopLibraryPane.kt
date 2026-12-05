@@ -76,19 +76,21 @@ fun DesktopLibraryPane(
     val spectrum by controller.audioEngine.amplitudeSpectrum.collectAsState()
     val tracks = controller.filteredTracks()
 
-    Row(
-        modifier = modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val compactLayout = maxWidth < 1120.dp
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 12.dp else 16.dp)
+        ) {
         // Left List Pane
         LiquidGlassCard(
             modifier = Modifier
-                .weight(1.15f)
+                .weight(if (compactLayout) 1.18f else 1.15f)
                 .fillMaxHeight(),
             shape = RoundedCornerShape(24.dp),
             border = colors.glassBorder
         ) {
-            Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxSize().padding(if (compactLayout) 12.dp else 16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -202,14 +204,14 @@ fun DesktopLibraryPane(
         // Right Detail / Now Playing Pane
         LiquidGlassCard(
             modifier = Modifier
-                .weight(1.05f)
+                .weight(if (compactLayout) 0.92f else 1.05f)
                 .fillMaxHeight(),
             shape = RoundedCornerShape(24.dp),
             border = colors.glowBorder
         ) {
             val activeTrack = engineState.currentTrack
             Column(
-                modifier = Modifier.fillMaxSize().padding(20.dp),
+                modifier = Modifier.fillMaxSize().padding(if (compactLayout) 14.dp else 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -387,6 +389,7 @@ fun DesktopLibraryPane(
                     }
                 }
             }
+        }
         }
     }
 }
