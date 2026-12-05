@@ -148,14 +148,14 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                     Row(modifier = Modifier.fillMaxSize()) {
                         NavigationRail(
                             containerColor = colors.bottomBarGlass.copy(alpha = 0.72f),
-                            modifier = Modifier.fillMaxHeight().width(84.dp)
+                            modifier = Modifier.fillMaxHeight().width(88.dp)
                         ) {
                             Spacer(Modifier.height(18.dp))
                             Box(
                                 modifier = Modifier
                                     .padding(bottom = 18.dp)
-                                    .size(42.dp)
-                                    .clip(RoundedCornerShape(15.dp))
+                                    .size(46.dp)
+                                    .clip(RoundedCornerShape(16.dp))
                                     .background(colors.primaryGradient),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -227,7 +227,7 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = "AURIONYX  /  AUDIO EXPERIENCE",
+                                        text = "AURIONYX  /  LIQUID HARMONY  /  5 NEXT",
                                         color = colors.accentCyan,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 10.sp,
