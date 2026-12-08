@@ -63,7 +63,7 @@ fun LiquidMiniPlayer(
     LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
-             .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
             .testTag("mini_player_card"),
         shape = RoundedCornerShape(22.dp),
         elevation = 8.dp,
@@ -78,7 +78,7 @@ fun LiquidMiniPlayer(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Mini Artwork
