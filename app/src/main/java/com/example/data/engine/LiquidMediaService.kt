@@ -313,7 +313,7 @@ open class LiquidMediaService : MediaSessionService() {
                 }
                 ACTION_SEEK -> {
                     isStopping = false
-                    val target = intent.getLongExtra(EXTRA_POSITION_MS, 0L).coerceAtLeast(0L)
+                    val target = (intent?.getLongExtra(EXTRA_POSITION_MS, 0L) ?: 0L).coerceAtLeast(0L)
                     engine.seekTo(target)
                 }
                 ACTION_PREVIOUS -> {
