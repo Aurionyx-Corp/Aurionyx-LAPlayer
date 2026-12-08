@@ -343,30 +343,30 @@ class MainActivity : FragmentActivity() {
                                 if (!targetState) {
                                     // Unlocking: lock screen slides up & fades out while main app fades in & scales 0.95f -> 1.0f
                                     val unlockFloatSpring = spring<Float>(
-                                        dampingRatio = 0.85f,
-                                        stiffness = Spring.StiffnessLow
+                                        dampingRatio = 0.92f,
+                                        stiffness = Spring.StiffnessMediumLow
                                     )
                                     val unlockOffsetSpring = spring<IntOffset>(
                                         dampingRatio = 0.85f,
                                         stiffness = Spring.StiffnessLow
                                     )
                                     (fadeIn(unlockFloatSpring) + scaleIn(
-                                        initialScale = 0.95f,
+                                        initialScale = 0.985f,
                                         animationSpec = unlockFloatSpring
                                     )) togetherWith (slideOutVertically(
-                                        targetOffsetY = { fullHeight -> -fullHeight / 3 },
+                                        targetOffsetY = { fullHeight -> -fullHeight / 18 },
                                         animationSpec = unlockOffsetSpring
                                     ) + fadeOut(unlockFloatSpring))
                                 } else {
                                     val lockSpec = spring<Float>(
-                                        dampingRatio = 0.8f,
+                                        dampingRatio = 0.92f,
                                         stiffness = Spring.StiffnessMediumLow
                                     )
                                     (fadeIn(lockSpec) + scaleIn(
-                                        initialScale = 0.95f,
+                                        initialScale = 0.985f,
                                         animationSpec = lockSpec
                                     )) togetherWith (fadeOut(lockSpec) + scaleOut(
-                                        targetScale = 1.02f,
+                                        targetScale = 1.015f,
                                         animationSpec = lockSpec
                                     ))
                                 }
@@ -566,12 +566,12 @@ class MainActivity : FragmentActivity() {
                                             )
                                             (slideInHorizontally(
                                                 initialOffsetX = { fullWidth ->
-                                                    if (forward) fullWidth / 3 else -fullWidth / 3
+                                                    if (forward) fullWidth / 12 else -fullWidth / 12
                                                 },
                                                 animationSpec = slideSpec
                                             ) + fadeIn(animationSpec = fadeSpec)) togetherWith (slideOutHorizontally(
                                                 targetOffsetX = { fullWidth ->
-                                                    if (forward) -fullWidth / 4 else fullWidth / 4
+                                                    if (forward) -fullWidth / 16 else fullWidth / 16
                                                 },
                                                 animationSpec = slideSpec
                                             ) + fadeOut(animationSpec = fadeSpec))
@@ -830,9 +830,9 @@ class MainActivity : FragmentActivity() {
                                     AnimatedVisibility(
                                         visible = showMiniPlayer,
                                         enter = slideInVertically(
-                                            initialOffsetY = { it / 2 },
+                                            initialOffsetY = { it / 7 },
                                             animationSpec = spring(
-                                                dampingRatio = 0.8f,
+                                                dampingRatio = 0.92f,
                                                 stiffness = Spring.StiffnessMediumLow
                                             )
                                         ) + fadeIn(
@@ -842,9 +842,9 @@ class MainActivity : FragmentActivity() {
                                             )
                                         ),
                                         exit = slideOutVertically(
-                                            targetOffsetY = { it / 2 },
+                                            targetOffsetY = { it / 10 },
                                             animationSpec = spring(
-                                                dampingRatio = 0.8f,
+                                                dampingRatio = 0.92f,
                                                 stiffness = Spring.StiffnessMediumLow
                                             )
                                         ) + fadeOut(
