@@ -255,7 +255,7 @@ fun PinLockScreen(
 
     LaunchedEffect(isUnlockAnimating) {
         if (isUnlockAnimating) {
-            delay(90L)
+            delay(420L)
             onUnlocked()
         }
     }
