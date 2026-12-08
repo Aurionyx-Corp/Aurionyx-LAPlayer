@@ -1318,6 +1318,37 @@ class MainActivity : FragmentActivity() {
             return
         }
 
+        if (Intent.ACTION_SEND_MULTIPLE == action) {
+            val sharedUris = runCatching {
+                intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+            }.getOrNull().orEmpty()
+                .filter { it.scheme == "content" }
+                .distinct()
+
+            val sharedTracks = sharedUris.mapNotNull { uri ->
+                val readable = runCatching {
+                    contentResolver.openAssetFileDescriptor(uri, "r")?.use { true } ?: false
+                }.getOrDefault(false)
+                val mime = runCatching { contentResolver.getType(uri) }.getOrNull().orEmpty()
+                if (!readable || !mime.startsWith("audio/")) return@mapNotNull null
+                Track(
+                    id = "external_shared_${uri.hashCode()}_${System.currentTimeMillis()}",
+                    title = uri.lastPathSegment ?: viewModel.strings.value.externalAudioFallback,
+                    artist = viewModel.strings.value.localFileLabel,
+                    album = viewModel.strings.value.importedAlbumLabel,
+                    durationMs = 0L,
+                    uri = uri.toString()
+                )
+            }
+            if (sharedTracks.isNotEmpty()) {
+                viewModel.playTrack(sharedTracks.first(), sharedTracks)
+                viewModel.setFullPlayerOpen(true)
+            } else {
+                Log.w("MainActivity", "No readable audio items in shared collection")
+            }
+            return
+        }
+
         val sharedStreamUri = if (Intent.ACTION_SEND == action) {
             runCatching { intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) }.getOrNull() ?: data
         } else {
