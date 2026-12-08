@@ -1273,6 +1273,51 @@ class MainActivity : FragmentActivity() {
         val action = intent.action
         val data: Uri? = intent.data
 
+        if (action == "com.aurionyx.laplayer.ACTION_PLAY_AT") {
+            val incomingUri = intent.getStringExtra("extra_track_uri")
+                ?.takeIf { it.isNotBlank() }
+                ?.let { runCatching { Uri.parse(it) }.getOrNull() }
+                ?: data
+
+            // Cross-app playback accepts content URIs only. The sender must grant read access.
+            if (incomingUri?.scheme != "content") {
+                Log.w("MainActivity", "Rejected ecosystem handoff without a content URI")
+                return
+            }
+
+            val canReadUri = runCatching {
+                contentResolver.openAssetFileDescriptor(incomingUri, "r")?.use { true } ?: false
+            }.getOrDefault(false)
+            if (!canReadUri) {
+                Log.w("MainActivity", "Rejected ecosystem handoff: URI is not readable")
+                return
+            }
+
+            val title = intent.getStringExtra("extra_track_title")
+                ?.takeIf { it.isNotBlank() }
+                ?: incomingUri.lastPathSegment
+                ?: "Shared audio"
+            val duration = intent.getLongExtra("extra_duration_ms", 0L).coerceAtLeast(0L)
+            val position = intent.getLongExtra("extra_position_ms", 0L).coerceAtLeast(0L)
+            val track = Track(
+                id = "aurionyx_handoff_${System.currentTimeMillis()}",
+                title = title,
+                artist = intent.getStringExtra("extra_artist")?.takeIf { it.isNotBlank() } ?: "LDock",
+                album = "AURIONYX",
+                durationMs = duration,
+                uri = incomingUri.toString()
+            )
+            viewModel.playTrack(track, listOf(track))
+            viewModel.setFullPlayerOpen(true)
+            if (position > 0L) {
+                Handler(Looper.getMainLooper()).postDelayed(
+                    { viewModel.seekTo(position) },
+                    700L
+                )
+            }
+            return
+        }
+
         if ((Intent.ACTION_VIEW == action || Intent.ACTION_SEND == action) && data != null) {
             try {
                 if (data.scheme == "content") {
