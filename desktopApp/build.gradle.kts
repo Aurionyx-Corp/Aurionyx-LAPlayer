@@ -23,6 +23,8 @@ dependencies {
     implementation(compose.material3)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.vlcj)
+    implementation(libs.okhttp)
+    implementation(libs.moshi.kotlin)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
