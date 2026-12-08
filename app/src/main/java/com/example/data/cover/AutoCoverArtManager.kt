@@ -67,7 +67,9 @@ class AutoCoverArtManager(
                 }
             }
 
-            val cacheKey = track.id
+            val cleanArtist = cleanSearchTerm(track.artist)
+            val cleanTitle = cleanSearchTerm(track.title, preserveVersionMarkers = true)
+            val cacheKey = "${track.id}|${cleanArtist}|${cleanTitle}"
             memoryCache[cacheKey]?.let { return@withContext it }
 
             // 2. Check local folder first (cover.jpg, folder.jpg, front.jpg, album.jpg, etc.)
@@ -87,9 +89,6 @@ class AutoCoverArtManager(
             }
 
             // 4. Online Search (iTunes) strictly if Artist and Title match accurately (90%+)
-            val cleanArtist = cleanSearchTerm(track.artist)
-            val cleanTitle = cleanSearchTerm(track.title, preserveVersionMarkers = true)
-
             // Do not assign covers to "Unknown Artist" or generic titles
             if (isGenericArtist(cleanArtist) || isGenericTitle(cleanTitle)) {
                 return@withContext null
@@ -118,7 +117,7 @@ class AutoCoverArtManager(
 
             val request = Request.Builder()
                 .url(highResUrl)
-                .header("User-Agent", "LAPlayer/1.0")
+                .header("User-Agent", "LAPlayer/5-NEXT")
                 .build()
 
             client.newCall(request).execute().use { response ->
