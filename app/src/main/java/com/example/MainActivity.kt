@@ -1318,19 +1318,28 @@ class MainActivity : FragmentActivity() {
             return
         }
 
-        if ((Intent.ACTION_VIEW == action || Intent.ACTION_SEND == action) && data != null) {
-            try {
-                if (data.scheme == "content") {
-                    contentResolver.takePersistableUriPermission(
-                        data,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                }
-            } catch (_: Exception) {}
+        val sharedStreamUri = if (Intent.ACTION_SEND == action) {
+            runCatching { intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) }.getOrNull() ?: data
+        } else {
+            data
+        }
+
+        if ((Intent.ACTION_VIEW == action || Intent.ACTION_SEND == action) && sharedStreamUri != null) {
+            // ACTION_SEND grants temporary access; persistable access is only attempted for VIEW.
+            if (Intent.ACTION_VIEW == action) {
+                try {
+                    if (sharedStreamUri.scheme == "content") {
+                        contentResolver.takePersistableUriPermission(
+                            sharedStreamUri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                } catch (_: Exception) {}
+            }
 
             try {
-                val mime = intent.type ?: contentResolver.getType(data) ?: ""
-                val pathLower = (data.lastPathSegment ?: "").lowercase()
+                val mime = intent.type ?: contentResolver.getType(sharedStreamUri) ?: ""
+                val pathLower = (sharedStreamUri.lastPathSegment ?: "").lowercase()
                 val isVideo = mime.startsWith("video/") ||
                         pathLower.endsWith(".mp4") || pathLower.endsWith(".mkv") ||
                         pathLower.endsWith(".webm") || pathLower.endsWith(".avi") ||
@@ -1340,8 +1349,8 @@ class MainActivity : FragmentActivity() {
                 if (isVideo) {
                     val video = com.example.domain.model.Video(
                         id = "external_video_${System.currentTimeMillis()}",
-                        title = data.lastPathSegment ?: localized.externalVideoFallback,
-                        filePath = data.toString(),
+                        title = sharedStreamUri.lastPathSegment ?: localized.externalVideoFallback,
+                        filePath = sharedStreamUri.toString(),
                         duration = 0L,
                         folderName = localized.externalVideoFallback
                     )
@@ -1349,11 +1358,11 @@ class MainActivity : FragmentActivity() {
                 } else {
                     val track = Track(
                         id = "external_${System.currentTimeMillis()}",
-                        title = data.lastPathSegment ?: localized.externalAudioFallback,
+                        title = sharedStreamUri.lastPathSegment ?: localized.externalAudioFallback,
                         artist = localized.localFileLabel,
                         album = localized.importedAlbumLabel,
                         durationMs = 0L,
-                        uri = data.toString()
+                        uri = sharedStreamUri.toString()
                     )
                     viewModel.playTrack(track, listOf(track))
                     viewModel.setFullPlayerOpen(true)
