@@ -308,8 +308,8 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                                 targetState = controller.activeTab,
                                 modifier = Modifier.weight(1f).fillMaxWidth(),
                                 transitionSpec = {
-                                    (fadeIn(tween(260)) + slideInHorizontally(tween(260)) { it / 18 }) togetherWith
-                                        (fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { -it / 20 })
+                                    (fadeIn(tween(300)) + slideInHorizontally(tween(300)) { it / 32 }) togetherWith
+                                        (fadeOut(tween(220)) + slideOutHorizontally(tween(220)) { -it / 36 })
                                 },
                                 label = "desktop_tab_transition"
                             ) { activeTab ->
