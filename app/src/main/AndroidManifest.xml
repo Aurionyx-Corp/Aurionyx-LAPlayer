@@ -73,6 +73,10 @@
                 <data android:scheme="content" />
                 <data android:mimeType="video/*" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="com.aurionyx.laplayer.ACTION_PLAY_AT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
 
         <provider
