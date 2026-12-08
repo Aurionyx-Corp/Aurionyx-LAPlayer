@@ -332,10 +332,10 @@ class AutoCoverArtManager(
         )
         return term
             .replace(Regex("\\[(.*?)]")) { match ->
-                if (preserveVersionMarkers && versionMarker.containsMatchIn(match.value)) " \${match.groupValues[1]} " else ""
+                if (preserveVersionMarkers && versionMarker.containsMatchIn(match.value)) " ${match.groupValues[1]} " else ""
             }
             .replace(Regex("\\((.*?)\\)")) { match ->
-                if (preserveVersionMarkers && versionMarker.containsMatchIn(match.value)) " \${match.groupValues[1]} " else ""
+                if (preserveVersionMarkers && versionMarker.containsMatchIn(match.value)) " ${match.groupValues[1]} " else ""
             }
             .replace(Regex("(?i)\\s+(feat\\.?|ft\\.?)\\s+.*$"), "")
             .replace(Regex("[\\s_-]+"), " ")
