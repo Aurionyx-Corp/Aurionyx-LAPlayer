@@ -1,5 +1,12 @@
 package com.example.desktop
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -227,7 +234,7 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = "AURIONYX  /  LIQUID HARMONY  /  5 NEXT",
+                                        text = "AURIONYX  /  LIQUID HARMONY  /  ${SharedBuildInfo.VERSION_NAME}",
                                         color = colors.accentCyan,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 10.sp,
@@ -297,8 +304,16 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                                 }
                             }
 
-                            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                                when (controller.activeTab) {
+                            AnimatedContent(
+                                targetState = controller.activeTab,
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                transitionSpec = {
+                                    (fadeIn(tween(260)) + slideInHorizontally(tween(260)) { it / 18 }) togetherWith
+                                        (fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { -it / 20 })
+                                },
+                                label = "desktop_tab_transition"
+                            ) { activeTab ->
+                                when (activeTab) {
                                     DesktopTab.LIBRARY -> DesktopLibraryPane(controller, strings)
                                     DesktopTab.EQUALIZER -> DesktopStudioEqPane(controller, strings)
                                     DesktopTab.CONVERTER -> DesktopConverterPane(controller, strings)
