@@ -347,8 +347,8 @@ class MainActivity : FragmentActivity() {
                                         stiffness = Spring.StiffnessMediumLow
                                     )
                                     val unlockOffsetSpring = spring<IntOffset>(
-                                        dampingRatio = 0.85f,
-                                        stiffness = Spring.StiffnessLow
+                                        dampingRatio = 0.92f,
+                                        stiffness = Spring.StiffnessMediumLow
                                     )
                                     (fadeIn(unlockFloatSpring) + scaleIn(
                                         initialScale = 0.985f,
@@ -557,11 +557,11 @@ class MainActivity : FragmentActivity() {
                                             }
                                             val forward = tabOrder(targetState) >= tabOrder(initialState)
                                             val slideSpec = spring<IntOffset>(
-                                                dampingRatio = 0.8f,
+                                                dampingRatio = 0.92f,
                                                 stiffness = Spring.StiffnessMediumLow
                                             )
                                             val fadeSpec = spring<Float>(
-                                                dampingRatio = 0.8f,
+                                                dampingRatio = 0.92f,
                                                 stiffness = Spring.StiffnessMediumLow
                                             )
                                             (slideInHorizontally(
@@ -837,7 +837,7 @@ class MainActivity : FragmentActivity() {
                                             )
                                         ) + fadeIn(
                                             animationSpec = spring(
-                                                dampingRatio = 0.8f,
+                                                dampingRatio = 0.92f,
                                                 stiffness = Spring.StiffnessMediumLow
                                             )
                                         ),
@@ -849,7 +849,7 @@ class MainActivity : FragmentActivity() {
                                             )
                                         ) + fadeOut(
                                             animationSpec = spring(
-                                                dampingRatio = 0.8f,
+                                                dampingRatio = 0.92f,
                                                 stiffness = Spring.StiffnessMediumLow
                                             )
                                         )
