@@ -54,6 +54,8 @@ kotlin {
             implementation(compose.desktop.common)
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.vlcj)
+            implementation(libs.okhttp)
+            implementation(libs.moshi.kotlin)
         }
     }
 }
