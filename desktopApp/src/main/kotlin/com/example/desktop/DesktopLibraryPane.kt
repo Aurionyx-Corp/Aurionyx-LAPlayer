@@ -57,7 +57,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.domain.audio.EngineBackendType
 import com.example.domain.model.Track
 import com.example.domain.model.VisualizerMode
 import com.example.presentation.components.CoverArtwork
@@ -93,7 +92,7 @@ fun DesktopLibraryPane(
         // Left List Pane
         LiquidGlassCard(
             modifier = if (compactLayout) Modifier.fillMaxWidth().height(paneHeight * 0.62f) else Modifier.weight(1.15f).fillMaxHeight(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             border = colors.glassBorder
         ) {
             Column(modifier = Modifier.fillMaxSize().padding(if (compactLayout) 12.dp else 16.dp)) {
@@ -210,7 +209,7 @@ fun DesktopLibraryPane(
         // Right Detail / Now Playing Pane
         LiquidGlassCard(
             modifier = if (compactLayout) Modifier.fillMaxWidth().height(paneHeight * 0.72f) else Modifier.weight(1.05f).fillMaxHeight(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(28.dp),
             border = colors.glowBorder
         ) {
             val activeTrack = engineState.currentTrack
@@ -234,7 +233,8 @@ fun DesktopLibraryPane(
                         val artworkSize = when {
                             maxWidth < 340.dp -> 132.dp
                             maxWidth < 390.dp -> 160.dp
-                            else -> 210.dp
+                            maxWidth < 470.dp -> 208.dp
+                            else -> 244.dp
                         }
                         CoverArtwork(
                             track = activeTrack,
@@ -251,18 +251,14 @@ fun DesktopLibraryPane(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = activeTrack?.artist ?: "LAPlayer Studio",
+                        text = activeTrack?.artist ?: "AURIONYX  •  LAPlayer",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    val backendTag = when (engineState.backendType) {
-                        EngineBackendType.DESKTOP_VLC_WASAPI -> "VLC + WASAPI • ${activeTrack?.format ?: "STUDIO"}"
-                        EngineBackendType.DESKTOP_JAVASOUND_FALLBACK -> "Java Sound Safe Fallback • ${activeTrack?.format ?: "PCM"}"
-                        EngineBackendType.ANDROID_MEDIA3 -> "Media3"
-                    }
+                    val playbackTag = activeTrack?.format?.uppercase() ?: "AURIONYX AUDIO"
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
@@ -270,7 +266,7 @@ fun DesktopLibraryPane(
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = backendTag,
+                            text = playbackTag,
                             fontSize = 11.sp,
                             fontFamily = LocalLiquidMonoFontFamily.current,
                             color = colors.accentCyan,
@@ -409,18 +405,18 @@ private fun DesktopTrackRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(
-                if (isActive) colors.primary.copy(alpha = 0.17f)
-                else colors.surfaceCard.copy(alpha = 0.72f)
+                if (isActive) colors.primary.copy(alpha = 0.19f)
+                else colors.surfaceCard.copy(alpha = 0.64f)
             )
             .border(
                 width = 1.dp,
-                color = if (isActive) colors.accentCyan.copy(alpha = 0.48f) else colors.textTertiary.copy(alpha = 0.18f),
-                shape = RoundedCornerShape(14.dp)
+                color = if (isActive) colors.accentCyan.copy(alpha = 0.48f) else colors.textTertiary.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(18.dp)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 14.dp, vertical = 11.dp)
             .testTag("desktop_track_${track.id}"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
