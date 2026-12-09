@@ -74,9 +74,11 @@ object AurionyxCryptoManager {
             try {
                 val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
                 val spec = PBEKeySpec(passphrase, salt, iterations, keyLengthBits)
-                val encoded = factory.generateSecret(spec).encoded
-                spec.clearPassword()
-                return encoded
+                return try {
+                    factory.generateSecret(spec).encoded
+                } finally {
+                    spec.clearPassword()
+                }
             } catch (t: Throwable) {
                 Log.w(TAG, "Falling back to Mac PBKDF2WithHmacSHA256: ${t.message}")
             }
@@ -95,27 +97,34 @@ object AurionyxCryptoManager {
         iterations: Int,
         keyBytes: Int
     ): ByteArray {
-        val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(passwordBytes, "HmacSHA256"))
-        val dk = ByteArray(keyBytes)
-        val blockCount = (keyBytes + 31) / 32
-        var offset = 0
-        for (block in 1..blockCount) {
-            val intBlock = ByteBuffer.allocate(4).putInt(block).array()
-            mac.update(salt)
-            var u = mac.doFinal(intBlock)
-            val t = u.copyOf()
-            for (i in 2..iterations) {
-                u = mac.doFinal(u)
-                for (j in t.indices) {
-                    t[j] = (t[j].toInt() xor u[j].toInt()).toByte()
+        try {
+            val mac = Mac.getInstance("HmacSHA256")
+            mac.init(SecretKeySpec(passwordBytes, "HmacSHA256"))
+            val dk = ByteArray(keyBytes)
+            val blockCount = (keyBytes + 31) / 32
+            var offset = 0
+            for (block in 1..blockCount) {
+                val intBlock = ByteBuffer.allocate(4).putInt(block).array()
+                mac.update(salt)
+                var u = mac.doFinal(intBlock)
+                val t = u.copyOf()
+                for (i in 2..iterations) {
+                    u = mac.doFinal(u)
+                    for (j in t.indices) {
+                        t[j] = (t[j].toInt() xor u[j].toInt()).toByte()
+                    }
                 }
+                val copyLen = minOf(32, keyBytes - offset)
+                System.arraycopy(t, 0, dk, offset, copyLen)
+                offset += copyLen
+                u.fill(0)
+                t.fill(0)
+                intBlock.fill(0)
             }
-            val copyLen = minOf(32, keyBytes - offset)
-            System.arraycopy(t, 0, dk, offset, copyLen)
-            offset += copyLen
+            return dk
+        } finally {
+            passwordBytes.fill(0)
         }
-        return dk
     }
 
     fun hashPin(pin: String): PinCredentials {
