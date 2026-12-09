@@ -351,7 +351,7 @@ class AutoCoverArtManager(
             } catch (e: Exception) {
                 Log.w("AutoCoverArtManager", "Error clearing old cover cache: ${e.message}")
             } finally {
-                prefs.edit().putBoolean("cleared_v5", true).apply()
+                prefs.edit().putBoolean("cleared_v6", true).apply()
             }
         }
     }
