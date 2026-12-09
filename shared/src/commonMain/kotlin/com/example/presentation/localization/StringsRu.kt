@@ -498,12 +498,12 @@ val stringsRu: AppStrings = object : AppStrings {
     override val drawerEditionSubtitle = "Liquid Calm Edition"
 
     // About & Legal
-    override val aboutHeaderSubtitle = "LAPlayer v4.0 | Liquid Calm & AIMP Mobile"
+    override val aboutHeaderSubtitle = "LAPlayer 5 NEXT | Liquid Calm & AIMP Mobile"
     override val aboutDescription = "Аудио- и видеоплеер нового поколения в стиле жидкого стекла со студийным DSP, FFmpeg-конвертером и локальной приватностью."
     override val aboutLocalPrivacyTitle = "Локальная приватность"
     override val aboutLocalPrivacyBody = "Все ваши данные остаются исключительно на вашем устройстве. Мы не собираем, не храним и не передаём историю прослушивания или медиафайлы на внешние серверы."
     override val aboutGotIt = "Понятно"
-    override val aboutFeedbackEmailSubject = "Отзыв LAPlayer 4.0"
+    override val aboutFeedbackEmailSubject = "Отзыв LAPlayer 5 NEXT"
     override val aboutFeedbackChooser = "Отправить отзыв"
     override val aboutFeedbackBtn = "Написать разработчику (cooolget06@gmail.com)"
     override val aboutShareAppText = "Попробуй LAPlayer от Aurionyx — стильный медиаплеер с эффектом жидкого стекла!"
