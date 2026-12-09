@@ -242,10 +242,44 @@ class ProfileRepository(
 
     /** Returns the current-format hash after successful verification. */
     private fun verifyPasswordAndUpgrade(password: String, storedHash: String): String? {
-        if (storedHash.startsWith("pbkdf2-sha256\$")) {
+        if (storedHash.startsWith("pbkdf2-sha256\\$")) {
             return try {
-                val parts = storedHash.split('
+                val parts = storedHash.split('$')
+                if (parts.size != 4) return null
+                val iterations = parts[1].toIntOrNull() ?: return null
+                if (iterations !in 100_000..1_000_000) return null
+                val salt = Base64.decode(parts[2], Base64.NO_WRAP)
+                val expected = Base64.decode(parts[3], Base64.NO_WRAP)
+                val chars = password.toCharArray()
+                val candidate = try {
+                    AurionyxCryptoManager.deriveKeyPbkdf2(
+                        chars, salt, iterations, AurionyxCryptoManager.KEY_LENGTH_BITS
+                    )
+                } finally {
+                    chars.fill('\\u0000')
+                }
+                val matches = MessageDigest.isEqual(candidate, expected)
+                candidate.fill(0)
+                expected.fill(0)
+                if (matches) storedHash else null
+            } catch (_: Exception) {
+                null
+            }
+        }
 
+        // Original stored format: 64-character SHA-256 hex. Upgrade on successful login.
+        if (!storedHash.matches(Regex("[0-9a-fA-F]{64}"))) return null
+        val expected = runCatching {
+            ByteArray(32) { index ->
+                storedHash.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+            }
+        }.getOrNull() ?: return null
+        val candidate = MessageDigest.getInstance("SHA-256").digest(password.toByteArray(Charsets.UTF_8))
+        val matches = MessageDigest.isEqual(candidate, expected)
+        candidate.fill(0)
+        expected.fill(0)
+        return if (matches) hashPassword(password) else null
+    }
     private fun mapEntityToDomain(entity: UserProfileEntity): UserProfile {
         val eqMap = mutableMapOf<String, List<Float>>()
         try {
