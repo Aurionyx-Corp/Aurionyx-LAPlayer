@@ -345,13 +345,17 @@ class AutoCoverArtManager(
         val prefs = context.getSharedPreferences("cover_cache_prefs", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("cleared_v6", false)) {
             try {
-                downloadedCoversDir.listFiles()?.forEach { it.delete() }
+                downloadedCoversDir.listFiles()?.forEach { file ->
+                    if (file.isFile && !file.delete()) {
+                        throw IllegalStateException("Could not delete cached cover: ${file.name}")
+                    }
+                }
                 trackDao.clearDownloadedCoversArtwork()
+                prefs.edit().putBoolean("cleared_v6", true).apply()
                 Log.d("AutoCoverArtManager", "Old mismatched cover cache cleared successfully.")
             } catch (e: Exception) {
-                Log.w("AutoCoverArtManager", "Error clearing old cover cache: ${e.message}")
-            } finally {
-                prefs.edit().putBoolean("cleared_v6", true).apply()
+                // Keep the migration pending so the next lookup can retry it.
+                Log.w("AutoCoverArtManager", "Error clearing old cover cache; will retry: ${e.message}")
             }
         }
     }
