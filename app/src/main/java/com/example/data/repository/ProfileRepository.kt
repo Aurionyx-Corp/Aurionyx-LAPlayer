@@ -242,7 +242,7 @@ class ProfileRepository(
 
     /** Returns the current-format hash after successful verification. */
     private fun verifyPasswordAndUpgrade(password: String, storedHash: String): String? {
-        if (storedHash.startsWith("pbkdf2-sha256\\$")) {
+        if (storedHash.startsWith("pbkdf2-sha256\$")) {
             return try {
                 val parts = storedHash.split('$')
                 if (parts.size != 4) return null
@@ -256,7 +256,7 @@ class ProfileRepository(
                         chars, salt, iterations, AurionyxCryptoManager.KEY_LENGTH_BITS
                     )
                 } finally {
-                    chars.fill('\\u0000')
+                    chars.fill('\u0000')
                 }
                 val matches = MessageDigest.isEqual(candidate, expected)
                 candidate.fill(0)
