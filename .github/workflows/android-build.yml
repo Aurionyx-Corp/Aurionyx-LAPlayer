@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - design/windows-hmos7-redesign
+      - security/profile-and-backup-hardening
   pull_request:
     branches:
       - main
