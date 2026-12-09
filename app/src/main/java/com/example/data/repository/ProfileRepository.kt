@@ -191,8 +191,11 @@ class ProfileRepository(
     }
 
     suspend fun saveProfile(profile: UserProfile) = withContext(Dispatchers.IO) {
-        val existing = profileDao.getUserProfile(profile.email)
-        val hash = existing?.passwordHash ?: hashPassword("123456")
+        // Profile preferences may be updated before authentication (or restored
+        // from a backup). Never create an account here with a predictable fallback
+        // password; registration and guest login are the only account-creation paths.
+        val existing = profileDao.getUserProfile(profile.email) ?: return@withContext
+        val hash = existing.passwordHash
 
         val eqJson = JSONObject().apply {
             profile.equalizerPresets.forEach { (name, gains) ->
