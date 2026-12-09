@@ -498,12 +498,12 @@ val stringsUk: AppStrings = object : AppStrings {
     override val drawerEditionSubtitle = "Видання Liquid Calm"
 
     // --- About & Legal ---
-    override val aboutHeaderSubtitle = "LAPlayer v4.0 | Видання Liquid Glass і AIMP Classic"
+    override val aboutHeaderSubtitle = "LAPlayer 5 NEXT | Видання Liquid Glass і AIMP Classic"
     override val aboutDescription = "Аудіо- та відеоплеєр нового покоління з естетикою Liquid Glass, студійним DSP, FFmpeg-конвертером і повною локальною приватністю."
     override val aboutLocalPrivacyTitle = "Локальна приватність"
     override val aboutLocalPrivacyBody = "Усі ваші дані застаюцца на вашому пристрої. Ми не збираємо, не зберігаємо і не передаємо ваш профіль, історію прослуховування чи медіафайли на зовнішні сервери."
     override val aboutGotIt = "Зрозуміло"
-    override val aboutFeedbackEmailSubject = "Відгук про LAPlayer 4.0"
+    override val aboutFeedbackEmailSubject = "Відгук про LAPlayer 5 NEXT"
     override val aboutFeedbackChooser = "Надіслати відгук"
     override val aboutFeedbackBtn = "Написати відгук (cooolget06@gmail.com)"
     override val aboutShareAppText = "Спробуйте LAPlayer від Aurionyx — плеєр зі стилем Liquid Glass і професійним звучанням!"
@@ -717,7 +717,7 @@ val stringsUk: AppStrings = object : AppStrings {
     override val studioDrcDesc = "Стерео-компресор із м'яким коліном (-14 dBFS, 2.2:1) для балансу"
     override val keyboardLayoutSwitchHint = "Розкладка"
 
-    // --- LAPlayer 4.0: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
+    // --- LAPlayer 5 NEXT: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
     override val speechAndKeyboardSectionTitle = "ALKeyboard, мовлення і переклад"
     override val speechAndKeyboardSectionDesc = "Aurionyx Liquid Keyboard (ALKeyboard), голосове введення Whisper LiteRT та офлайн-переклад"
     override val whisperModelCardTitle = "Офлайн-модель мовлення Whisper"
