@@ -161,7 +161,7 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                                 .width(88.dp)
                                 .clip(RoundedCornerShape(28.dp))
                                 .background(colors.bottomBarGlass.copy(alpha = 0.76f))
-                                .border(1.dp, colors.glassBorder, RoundedCornerShape(28.dp))
+                                .border(colors.glassBorder.width, colors.glassBorder.brush, RoundedCornerShape(28.dp))
                                 .padding(horizontal = 8.dp, vertical = 14.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp)
