@@ -36,7 +36,6 @@ Check the [GitHub Releases](https://github.com/Aurionyx-Corp/Aurionyx-LAPlayer/r
 
 **Product and development:** Aurionyx Corporation.
 
-Google AI Studio was used only as an auxiliary tool during an early development stage. It is not part of the current LAPlayer development process and has no relationship to the current project source code.
 
 ---
 
