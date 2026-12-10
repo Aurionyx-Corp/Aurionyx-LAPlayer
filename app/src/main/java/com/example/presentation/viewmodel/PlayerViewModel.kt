@@ -1889,8 +1889,15 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
             val result = ProfileBackupManager.importProfile(app, fileUri)
             result.onSuccess { backup ->
                 try {
-                    // 1. Profile
-                    updateUserProfile(backup.userProfile)
+                    // 1. Restore profile data without importing authentication state.
+                    // Only the currently active local session may remain authenticated,
+                    // and only when the backup belongs to that same account.
+                    val activeEmail = profileRepository.getActiveEmail()
+                    val restoredProfile = backup.userProfile.copy(
+                        isLoggedIn = !activeEmail.isNullOrBlank() &&
+                            activeEmail.equals(backup.userProfile.email, ignoreCase = true)
+                    )
+                    updateUserProfile(restoredProfile)
 
                     // 2. Settings + Engine (marshal engine updates safely onto Main)
                     withContext(Dispatchers.Main) {
