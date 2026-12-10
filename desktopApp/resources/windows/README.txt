@@ -1,20 +1,24 @@
-Self-Contained Windows Native Runtime Staging Directory (Zero Manual PATH Required)
-====================================================================================
+LAPlayer Windows Native Runtime
+================================
 
-Place Windows x64 runtime binaries here before running `:desktopApp:packageExe` or
-`:desktopApp:packageMsi`:
+The Windows build workflow downloads the official VideoLAN VLC 3.0.24 x64 ZIP,
+verifies its SHA-256 checksum, and stages the complete runtime in this directory
+before creating the EXE and MSI installers.
 
-  desktopApp/resources/windows/vlc/
+Expected packaged layout:
+  app/resources/windows/vlc/
       libvlc.dll
       libvlccore.dll
-      plugins/          (VLC audio_output, audio_filter, codec, access, demux plugins)
+      plugins/
+      (remaining files from the official VLC archive, including notices)
 
-  desktopApp/resources/windows/ffmpeg/
-      ffmpeg.exe        (Static Windows build for desktop batch audio conversion)
+DesktopNativeLocator searches this bundled location automatically. If VLC
+cannot initialize, LAPlayer keeps the Java Sound fallback available.
 
-Compose Desktop (`appResourcesRootDir`) bundles everything under `resources/windows/`
-into `<InstallDir>/app/resources/` in `.exe` and `.msi` installers automatically.
-At runtime `DesktopNativeLocator` injects the resolved VLC path via JNA before
-creating `MediaPlayerFactory` and invokes `ffmpeg.exe` by absolute path.
-If neither bundled nor system binaries are present, LAPlayer safely falls back to
-the built-in JVM Java Sound engine and displays an interactive in-app setup guide.
+VLC is free and open-source software. The bundled distribution includes the
+original VideoLAN files and accompanying notices/license documents. VLC contains
+components under their respective LGPL/GPL licenses; review those notices and
+source-availability obligations before redistributing installers publicly.
+
+FFmpeg is not bundled by this workflow. Audio conversion remains available
+only when a compatible FFmpeg executable is separately configured.
