@@ -6,8 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -68,14 +66,12 @@ import com.example.presentation.localization.AppStrings
 import com.example.presentation.theme.LocalLiquidColors
 import com.example.presentation.theme.LocalLiquidMonoFontFamily
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DesktopLibraryPane(
     controller: DesktopController,
     strings: AppStrings,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalLiquidColors.current
     val engineState by controller.audioEngine.state.collectAsState()
     val spectrum by controller.audioEngine.amplitudeSpectrum.collectAsState()
     val tracks = controller.filteredTracks()
@@ -83,15 +79,67 @@ fun DesktopLibraryPane(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val compactLayout = maxWidth < 1120.dp
         val paneHeight = maxHeight
-        FlowRow(
-            modifier = if (compactLayout) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxSize(),
-            maxItemsInEachRow = if (compactLayout) 1 else 2,
-            horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 12.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compactLayout) 12.dp else 0.dp)
-        ) {
-        // Left List Pane
+
+        if (compactLayout) {
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                DesktopLibraryListPane(
+                    controller = controller,
+                    strings = strings,
+                    tracks = tracks,
+                    engineState = engineState,
+                    compactLayout = true,
+                    paneModifier = Modifier.fillMaxWidth().height(paneHeight * 0.62f)
+                )
+                DesktopNowPlayingPane(
+                    controller = controller,
+                    strings = strings,
+                    engineState = engineState,
+                    spectrum = spectrum,
+                    compactLayout = true,
+                    paneModifier = Modifier.fillMaxWidth().height(paneHeight * 0.72f)
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                DesktopLibraryListPane(
+                    controller = controller,
+                    strings = strings,
+                    tracks = tracks,
+                    engineState = engineState,
+                    compactLayout = false,
+                    paneModifier = Modifier.weight(1.15f).fillMaxHeight()
+                )
+                DesktopNowPlayingPane(
+                    controller = controller,
+                    strings = strings,
+                    engineState = engineState,
+                    spectrum = spectrum,
+                    compactLayout = false,
+                    paneModifier = Modifier.weight(1.05f).fillMaxHeight()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DesktopLibraryListPane(
+    controller: DesktopController,
+    strings: AppStrings,
+    tracks: List<Track>,
+    engineState: com.example.domain.audio.AudioEngineState,
+    compactLayout: Boolean,
+    paneModifier: Modifier
+) {
+    val colors = LocalLiquidColors.current
         LiquidGlassCard(
-            modifier = if (compactLayout) Modifier.fillMaxWidth().height(paneHeight * 0.62f) else Modifier.weight(1.15f).fillMaxHeight(),
+            modifier = paneModifier,
             shape = RoundedCornerShape(28.dp),
             border = colors.glassBorder
         ) {
@@ -206,9 +254,22 @@ fun DesktopLibraryPane(
             }
         }
 
-        // Right Detail / Now Playing Pane
+
+    }
+
+
+@Composable
+private fun DesktopNowPlayingPane(
+    controller: DesktopController,
+    strings: AppStrings,
+    engineState: com.example.domain.audio.AudioEngineState,
+    spectrum: List<Float>,
+    compactLayout: Boolean,
+    paneModifier: Modifier
+) {
+    val colors = LocalLiquidColors.current
         LiquidGlassCard(
-            modifier = if (compactLayout) Modifier.fillMaxWidth().height(paneHeight * 0.72f) else Modifier.weight(1.05f).fillMaxHeight(),
+            modifier = paneModifier,
             shape = RoundedCornerShape(28.dp),
             border = colors.glowBorder
         ) {
@@ -389,10 +450,8 @@ fun DesktopLibraryPane(
                     }
                 }
             }
-        }
     }
-}
-}
+
 
 @Composable
 private fun DesktopTrackRow(
