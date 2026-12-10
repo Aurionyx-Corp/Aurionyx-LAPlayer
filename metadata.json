@@ -1,6 +1,5 @@
 {
   "name": "LAPlayer",
-  "description": "LAPlayer 3.0 with Dual UI Engine (Liquid Glass & AIMP Mobile), studio-grade DSP, and local offline privacy by Aurionyx.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "description": "LAPlayer 5 NEXT with Liquid Glass and AIMP-inspired interfaces, advanced audio processing, and local-first privacy by Aurionyx.",
+  "requestFramePermissions": []
 }
