@@ -49,6 +49,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,7 +86,8 @@ fun main() = application {
             exitApplication()
         },
         state = windowState,
-        title = "${SharedBuildInfo.APP_NAME} ${SharedBuildInfo.VERSION_NAME}"
+        title = "${SharedBuildInfo.APP_NAME} ${SharedBuildInfo.VERSION_NAME}",
+        icon = painterResource("laplayer-icon.png")
     ) {
         LAPlayerDesktopApp(controller = controller)
     }
