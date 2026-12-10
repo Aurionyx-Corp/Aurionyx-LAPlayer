@@ -11,6 +11,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +21,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.awt.GraphicsEnvironment
 import java.io.File
 import java.net.URI
 import javax.sound.sampled.AudioFormat
@@ -31,6 +35,12 @@ import kotlin.math.roundToLong
  * Pure-JVM fallback engine using javax.sound.sampled + Biquad10BandDspProcessor.
  * Keeps LAPlayer 100% crash-free when libvlc.dll is unavailable on Windows or in headless JVMs.
  */
+internal fun millisecondsToPcmBytes(positionMs: Long, frameRate: Float, frameSize: Int): Long {
+    if (positionMs <= 0L || !frameRate.isFinite() || frameRate <= 0f || frameSize <= 0) return 0L
+    val frames = (positionMs.toDouble() * frameRate.toDouble() / 1000.0).toLong()
+    return frames * frameSize.toLong()
+}
+
 class JavaSoundFallbackAudioEngine : AudioEngine {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -154,9 +164,25 @@ class JavaSoundFallbackAudioEngine : AudioEngine {
     }
 
     override suspend fun seekTo(positionMs: Long) {
-        val target = positionMs.coerceAtLeast(0L)
-        requestedSeekMs = target
-        _state.value = _state.value.copy(positionMs = target)
+        controlMutex.withLock {
+            if (queue.isEmpty() || currentIndex !in queue.indices) return@withLock
+
+            val duration = _state.value.durationMs.takeIf { it > 0L }
+                ?: queue[currentIndex].durationMs
+            val target = positionMs.coerceAtLeast(0L).let {
+                if (duration > 0L) it.coerceAtMost(duration) else it
+            }
+            requestedSeekMs = target
+            _state.value = _state.value.copy(positionMs = target)
+
+            if (playbackJob?.isActive == true) {
+                // Stop the old decoder before opening a fresh stream at the requested position.
+                playbackJob?.cancel()
+                closeAudioLine()
+                playbackJob?.cancelAndJoin()
+                launchQueueLoopLocked()
+            }
+        }
     }
 
     override suspend fun skipNext() {
@@ -233,17 +259,30 @@ class JavaSoundFallbackAudioEngine : AudioEngine {
         playbackJob = scope.launch {
             while (isActive && currentIndex in queue.indices) {
                 val track = queue[currentIndex]
+                val pendingSeek = requestedSeekMs.takeIf { it >= 0L } ?: 0L
                 _state.value = _state.value.copy(
                     currentTrack = track,
                     queue = queue,
                     queueIndex = currentIndex,
                     isPlaying = !paused,
-                    positionMs = 0L,
+                    positionMs = pendingSeek,
                     durationMs = track.durationMs,
                     errorMessage = null
                 )
 
-                val finishedNaturally = streamSingleTrack(track)
+                val finishedNaturally = try {
+                    streamSingleTrack(track)
+                } catch (failure: Throwable) {
+                    // Cancellation is expected when the user changes tracks or seeks.
+                    if (!isActive) break
+                    _state.value = _state.value.copy(
+                        isPlaying = false,
+                        isBuffering = false,
+                        errorMessage = "Playback failed for ${track.title}: ${failure.message ?: failure::class.simpleName}"
+                    )
+                    _amplitudeSpectrum.value = calmSpectrum
+                    false
+                }
                 if (!isActive || !finishedNaturally) break
 
                 if (currentIndex < queue.lastIndex) {
@@ -261,7 +300,7 @@ class JavaSoundFallbackAudioEngine : AudioEngine {
         }
     }
 
-    private fun streamSingleTrack(track: Track): Boolean {
+    private suspend fun streamSingleTrack(track: Track): Boolean {
         val file = resolveTrackFile(track.uri)
         if (file == null || !file.exists()) {
             _state.value = _state.value.copy(
@@ -276,8 +315,8 @@ class JavaSoundFallbackAudioEngine : AudioEngine {
         val rawStream: AudioInputStream = try {
             AudioSystem.getAudioInputStream(file)
         } catch (t: Throwable) {
-            val hint = if (ext in setOf("flac", "opus", "alac", "m4a", "mp3", "ogg")) {
-                "VLC runtime needed for .$ext in Safe Fallback mode (WAV/PCM plays natively)."
+            val hint = if (ext in setOf("flac", "opus", "alac", "m4a", "ogg")) {
+                "VLC runtime needed for .$ext in Safe Fallback mode (MP3 and WAV/PCM may play natively)."
             } else {
                 "Unsupported fallback format .$ext: ${t.message}"
             }
@@ -316,68 +355,132 @@ class JavaSoundFallbackAudioEngine : AudioEngine {
         }
 
         val lineFormat = pcmStream.format
+        val frameSize = lineFormat.frameSize.coerceAtLeast(1)
+        val frameRate = lineFormat.frameRate.takeIf { it > 0f } ?: lineFormat.sampleRate
+        if (frameRate <= 0f) {
+            pcmStream.close()
+            _state.value = _state.value.copy(
+                isPlaying = false,
+                errorMessage = "Invalid audio frame rate for ${track.title}"
+            )
+            return false
+        }
+
         dspProcessor.setSampleRate(lineFormat.sampleRate)
         if (!gaplessEnabled) {
             dspProcessor.resetFilters()
         }
 
         val totalFrames = pcmStream.frameLength
-        val computedDurationMs = if (totalFrames > 0L && lineFormat.frameRate > 0f) {
-            ((totalFrames * 1000.0) / lineFormat.frameRate).roundToLong()
+        val computedDurationMs = if (totalFrames > 0L) {
+            ((totalFrames * 1000.0) / frameRate).roundToLong()
         } else {
             track.durationMs
         }
-        _state.value = _state.value.copy(durationMs = computedDurationMs.coerceAtLeast(track.durationMs))
+        val effectiveDurationMs = if (track.isCueVirtual && track.durationMs > 0L) {
+            track.durationMs
+        } else {
+            computedDurationMs.takeIf { it > 0L } ?: track.durationMs
+        }
+        _state.value = _state.value.copy(durationMs = effectiveDurationMs)
 
+        val requestedPositionMs = requestedSeekMs.takeIf { it >= 0L } ?: 0L
+        requestedSeekMs = -1L
+        val seekPositionMs = if (effectiveDurationMs > 0L) {
+            requestedPositionMs.coerceAtMost(effectiveDurationMs)
+        } else {
+            requestedPositionMs
+        }
+        val absoluteStartMs = (if (track.isCueVirtual) track.cueStartMs else 0L) + seekPositionMs
+        val bytesToSkip = millisecondsToPcmBytes(absoluteStartMs, frameRate, frameSize)
         val line = obtainReusableLine(lineFormat)
-        val bufferFrames = (lineFormat.frameRate / 25f).toInt().coerceIn(512, 4096)
-        val buffer = ByteArray(bufferFrames * lineFormat.frameSize)
+        if (line == null && !GraphicsEnvironment.isHeadless()) {
+            pcmStream.close()
+            _state.value = _state.value.copy(
+                isPlaying = false,
+                isBuffering = false,
+                errorMessage = "No compatible Windows audio output device is available. Check the selected playback device and system volume."
+            )
+            _amplitudeSpectrum.value = calmSpectrum
+            return false
+        }
+        val bufferFrames = (frameRate / 25f).toInt().coerceIn(512, 4096)
+        val buffer = ByteArray(bufferFrames * frameSize)
         var bytesPlayed = 0L
 
         pcmStream.use { stream ->
-            while (scope.isActive) {
+            skipPcmBytes(stream, bytesToSkip, frameSize)
+
+            while (currentCoroutineContext().isActive) {
                 if (paused) {
-                    Thread.sleep(25L)
+                    delay(25L)
                     continue
                 }
 
-                val seekTargetMs = requestedSeekMs
-                if (seekTargetMs >= 0L) {
-                    requestedSeekMs = -1L
-                    // Forward skip on reopened stream or reset tracking cleanly
-                    if (seekTargetMs == 0L) {
-                        bytesPlayed = 0L
-                    }
+                val remainingCueBytes = if (track.isCueVirtual && track.durationMs > 0L) {
+                    val remainingMs = (track.durationMs - seekPositionMs).coerceAtLeast(0L)
+                    millisecondsToPcmBytes(remainingMs, frameRate, frameSize) - bytesPlayed
+                } else {
+                    Long.MAX_VALUE
                 }
+                if (remainingCueBytes <= 0L) break
 
-                val read = stream.read(buffer, 0, buffer.size)
+                val readLimit = minOf(buffer.size.toLong(), remainingCueBytes)
+                    .toInt()
+                    .let { it - (it % frameSize) }
+                if (readLimit <= 0) break
+
+                val read = stream.read(buffer, 0, readLimit)
                 if (read <= 0) break
 
-                val spectrum = dspProcessor.processPcm16LittleEndian(buffer, read, lineFormat.channels)
+                val alignedRead = read - (read % frameSize)
+                if (alignedRead <= 0) break
+
+                val spectrum = dspProcessor.processPcm16LittleEndian(buffer, alignedRead, lineFormat.channels)
                 _amplitudeSpectrum.value = spectrum
 
                 if (line != null) {
-                    line.write(buffer, 0, read)
+                    line.write(buffer, 0, alignedRead)
                 } else {
-                    val msChunk = ((read.toDouble() / lineFormat.frameSize) * 1000.0 / lineFormat.frameRate)
+                    val msChunk = ((alignedRead.toDouble() / frameSize) * 1000.0 / frameRate)
                         .roundToLong()
                         .coerceIn(1L, 50L)
-                    Thread.sleep(msChunk)
+                    delay(msChunk)
                 }
 
-                bytesPlayed += read
-                val posMs = ((bytesPlayed.toDouble() / lineFormat.frameSize) * 1000.0 / lineFormat.frameRate)
+                bytesPlayed += alignedRead
+                val elapsedMs = ((bytesPlayed.toDouble() / frameSize) * 1000.0 / frameRate)
                     .roundToLong()
-                _state.value = _state.value.copy(positionMs = posMs)
+                _state.value = _state.value.copy(positionMs = seekPositionMs + elapsedMs)
             }
         }
 
+        if (!currentCoroutineContext().isActive) return false
         if (!gaplessEnabled) {
             drainAndCloseAudioLine()
         }
         return true
     }
 
+    private suspend fun skipPcmBytes(stream: AudioInputStream, bytesToSkip: Long, frameSize: Int) {
+        var remaining = bytesToSkip.coerceAtLeast(0L)
+        val scratchSize = (8192 / frameSize).coerceAtLeast(1) * frameSize
+        val scratch = ByteArray(scratchSize)
+
+        while (remaining > 0L && currentCoroutineContext().isActive) {
+            val requested = minOf(remaining, scratch.size.toLong()).toInt()
+            val alignedRequest = requested - (requested % frameSize)
+            val chunkSize = if (alignedRequest > 0) alignedRequest else frameSize
+            val skipped = stream.skip(chunkSize.toLong())
+            if (skipped > 0L) {
+                remaining -= skipped
+            } else {
+                val read = stream.read(scratch, 0, chunkSize)
+                if (read <= 0) break
+                remaining -= read
+            }
+        }
+    }
     private fun obtainReusableLine(format: AudioFormat): SourceDataLine? {
         val current = activeLine
         val currentFmt = activeLineFormat
