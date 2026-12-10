@@ -249,13 +249,13 @@ fun PinLockScreen(
     // HarmonyOS 7 Spatial Unlock Spring: dampingRatio = 0.8f, stiffness = StiffnessMediumLow
     val unlockProgress by animateFloatAsState(
         targetValue = if (isUnlockAnimating) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = spring(dampingRatio = 0.92f, stiffness = Spring.StiffnessMediumLow),
         label = "harmony_lock_unlock_progress"
     )
 
     LaunchedEffect(isUnlockAnimating) {
         if (isUnlockAnimating) {
-            delay(90L)
+            delay(420L)
             onUnlocked()
         }
     }

@@ -56,6 +56,30 @@ fun DesktopConverterPane(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = "AURIONYX  /  MEDIA WORKSHOP",
+                color = colors.accentCyan,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.5.sp
+            )
+            Text(
+                text = strings.convertAudio,
+                style = MaterialTheme.typography.headlineSmall,
+                color = colors.textPrimary,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Batch conversion  •  Precision formats  •  Local processing",
+                color = colors.textSecondary,
+                fontSize = 12.sp
+            )
+        }
+
         if (!runtimeStatus.ffmpegAvailable) {
             LiquidGlassCard(
                 modifier = Modifier.fillMaxWidth(),

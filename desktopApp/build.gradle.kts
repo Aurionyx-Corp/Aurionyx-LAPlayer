@@ -23,6 +23,8 @@ dependencies {
     implementation(compose.material3)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.vlcj)
+    implementation(libs.okhttp)
+    implementation(libs.moshi.kotlin)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
@@ -34,8 +36,8 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "LAPlayer"
-            packageVersion = "4.0.0"
-            description = "LAPlayer Studio Audio & Video Player"
+            packageVersion = "5.0.0"
+            description = "LAPlayer 5 NEXT — HarmonyOS 7-inspired Audio & Video Player"
             vendor = "Aurionyx"
 
             // Bundles staged Windows native runtimes (resources/windows/vlc and resources/windows/ffmpeg)

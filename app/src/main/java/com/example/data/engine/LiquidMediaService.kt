@@ -62,9 +62,13 @@ open class LiquidMediaService : MediaSessionService() {
         const val NOTIFICATION_ID = 1001
 
         const val ACTION_PLAY_PAUSE = "com.example.ACTION_PLAY_PAUSE"
+        const val ACTION_PLAY = "com.example.ACTION_PLAY"
+        const val ACTION_PAUSE = "com.example.ACTION_PAUSE"
         const val ACTION_PREVIOUS = "com.example.ACTION_PREVIOUS"
         const val ACTION_NEXT = "com.example.ACTION_NEXT"
+        const val ACTION_SEEK = "com.example.ACTION_SEEK"
         const val ACTION_STOP = "com.example.ACTION_STOP"
+        const val EXTRA_POSITION_MS = "com.aurionyx.laplayer.extra.POSITION_MS"
 
         fun start(context: Context) {
             val intent = Intent(context, com.example.service.PlaybackService::class.java)
@@ -298,6 +302,19 @@ open class LiquidMediaService : MediaSessionService() {
                 ACTION_PLAY_PAUSE -> {
                     isStopping = false
                     engine.togglePlayPause()
+                }
+                ACTION_PLAY -> {
+                    isStopping = false
+                    engine.resume()
+                }
+                ACTION_PAUSE -> {
+                    isStopping = false
+                    engine.pause()
+                }
+                ACTION_SEEK -> {
+                    isStopping = false
+                    val target = (intent?.getLongExtra(EXTRA_POSITION_MS, 0L) ?: 0L).coerceAtLeast(0L)
+                    engine.seekTo(target)
                 }
                 ACTION_PREVIOUS -> {
                     isStopping = false

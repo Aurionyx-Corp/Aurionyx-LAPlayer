@@ -1,9 +1,13 @@
 package com.example.desktop
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -51,7 +57,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.domain.audio.EngineBackendType
 import com.example.domain.model.Track
 import com.example.domain.model.VisualizerMode
 import com.example.presentation.components.CoverArtwork
@@ -63,6 +68,7 @@ import com.example.presentation.localization.AppStrings
 import com.example.presentation.theme.LocalLiquidColors
 import com.example.presentation.theme.LocalLiquidMonoFontFamily
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DesktopLibraryPane(
     controller: DesktopController,
@@ -74,19 +80,43 @@ fun DesktopLibraryPane(
     val spectrum by controller.audioEngine.amplitudeSpectrum.collectAsState()
     val tracks = controller.filteredTracks()
 
-    Row(
-        modifier = modifier.fillMaxSize(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val compactLayout = maxWidth < 1120.dp
+        val paneHeight = maxHeight
+        FlowRow(
+            modifier = if (compactLayout) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxSize(),
+            maxItemsInEachRow = if (compactLayout) 1 else 2,
+            horizontalArrangement = Arrangement.spacedBy(if (compactLayout) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compactLayout) 12.dp else 0.dp)
+        ) {
         // Left List Pane
         LiquidGlassCard(
-            modifier = Modifier
-                .weight(1.25f)
-                .fillMaxHeight(),
-            shape = RoundedCornerShape(24.dp),
+            modifier = if (compactLayout) Modifier.fillMaxWidth().height(paneHeight * 0.62f) else Modifier.weight(1.15f).fillMaxHeight(),
+            shape = RoundedCornerShape(28.dp),
             border = colors.glassBorder
         ) {
-            Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+            Column(modifier = Modifier.fillMaxSize().padding(if (compactLayout) 12.dp else 16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = strings.audioTab,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.textPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        text = if (controller.isScanning) strings.scanning else "${tracks.size} ${strings.tracks}",
+                        color = colors.accentCyan,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -98,6 +128,7 @@ fun DesktopLibraryPane(
                         singleLine = true,
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         placeholder = { Text(strings.searchPlaceholder) },
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .weight(1f)
                             .harmonyKeyboardField(
@@ -126,28 +157,7 @@ fun DesktopLibraryPane(
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "${tracks.size} ${strings.tracks}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = colors.textSecondary
-                    )
-                    if (controller.isScanning) {
-                        Text(
-                            text = strings.scanning,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.accentCyan
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(14.dp))
 
                 if (tracks.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -198,15 +208,13 @@ fun DesktopLibraryPane(
 
         // Right Detail / Now Playing Pane
         LiquidGlassCard(
-            modifier = Modifier
-                .weight(0.95f)
-                .fillMaxHeight(),
-            shape = RoundedCornerShape(24.dp),
+            modifier = if (compactLayout) Modifier.fillMaxWidth().height(paneHeight * 0.72f) else Modifier.weight(1.05f).fillMaxHeight(),
+            shape = RoundedCornerShape(28.dp),
             border = colors.glowBorder
         ) {
             val activeTrack = engineState.currentTrack
             Column(
-                modifier = Modifier.fillMaxSize().padding(20.dp),
+                modifier = Modifier.fillMaxSize().padding(if (compactLayout) 14.dp else 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -214,12 +222,27 @@ fun DesktopLibraryPane(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    CoverArtwork(
-                        track = activeTrack,
-                        modifier = Modifier.size(210.dp),
-                        shape = RoundedCornerShape(28.dp),
-                        isPlaying = engineState.isPlaying
+                    Text(
+                        text = strings.nowPlaying.uppercase(),
+                        color = colors.accentCyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.8.sp
                     )
+                    BoxWithConstraints {
+                        val artworkSize = when {
+                            maxWidth < 340.dp -> 132.dp
+                            maxWidth < 390.dp -> 160.dp
+                            maxWidth < 470.dp -> 208.dp
+                            else -> 244.dp
+                        }
+                        CoverArtwork(
+                            track = activeTrack,
+                            modifier = Modifier.size(artworkSize),
+                            shape = RoundedCornerShape(26.dp),
+                            isPlaying = engineState.isPlaying
+                        )
+                    }
                     Text(
                         text = activeTrack?.title ?: strings.nowPlaying,
                         style = MaterialTheme.typography.titleLarge,
@@ -228,18 +251,14 @@ fun DesktopLibraryPane(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = activeTrack?.artist ?: "LAPlayer Studio",
+                        text = activeTrack?.artist ?: "AURIONYX  •  LAPlayer",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    val backendTag = when (engineState.backendType) {
-                        EngineBackendType.DESKTOP_VLC_WASAPI -> "VLC + WASAPI • ${activeTrack?.format ?: "STUDIO"}"
-                        EngineBackendType.DESKTOP_JAVASOUND_FALLBACK -> "Java Sound Safe Fallback • ${activeTrack?.format ?: "PCM"}"
-                        EngineBackendType.ANDROID_MEDIA3 -> "Media3"
-                    }
+                    val playbackTag = activeTrack?.format?.uppercase() ?: "AURIONYX AUDIO"
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
@@ -247,7 +266,7 @@ fun DesktopLibraryPane(
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = backendTag,
+                            text = playbackTag,
                             fontSize = 11.sp,
                             fontFamily = LocalLiquidMonoFontFamily.current,
                             color = colors.accentCyan,
@@ -373,6 +392,7 @@ fun DesktopLibraryPane(
         }
     }
 }
+}
 
 @Composable
 private fun DesktopTrackRow(
@@ -385,10 +405,18 @@ private fun DesktopTrackRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (isActive) colors.primary.copy(alpha = 0.16f) else colors.surfaceCard)
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                if (isActive) colors.primary.copy(alpha = 0.19f)
+                else colors.surfaceCard.copy(alpha = 0.64f)
+            )
+            .border(
+                width = 1.dp,
+                color = if (isActive) colors.accentCyan.copy(alpha = 0.48f) else colors.textTertiary.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(18.dp)
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 14.dp, vertical = 11.dp)
             .testTag("desktop_track_${track.id}"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -418,13 +446,20 @@ private fun DesktopTrackRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Text(
-            text = track.format,
-            fontFamily = LocalLiquidMonoFontFamily.current,
-            fontSize = 11.sp,
-            color = colors.primary,
-            fontWeight = FontWeight.Bold
-        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(9.dp))
+                .background(colors.primary.copy(alpha = 0.13f))
+                .padding(horizontal = 9.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = track.format,
+                fontFamily = LocalLiquidMonoFontFamily.current,
+                fontSize = 10.sp,
+                color = colors.accentCyan,
+                fontWeight = FontWeight.Bold
+            )
+        }
     }
 }
 
