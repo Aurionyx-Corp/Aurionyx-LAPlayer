@@ -5,6 +5,7 @@ on:
     branches:
       - design/windows-hmos7-redesign
       - security/profile-and-backup-hardening
+      - feature/al-keyboard-whisper-expressive
   pull_request:
     branches:
       - main
