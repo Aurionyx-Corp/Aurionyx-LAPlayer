@@ -253,9 +253,6 @@ private fun DesktopLibraryListPane(
                 }
             }
         }
-
-
-    }
 }
 
 @Composable
