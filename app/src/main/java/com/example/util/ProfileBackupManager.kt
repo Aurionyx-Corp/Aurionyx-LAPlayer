@@ -101,7 +101,6 @@ object ProfileBackupManager {
             if (userProfile.avatarUri != null) {
                 put("avatarUri", userProfile.avatarUri)
             }
-            put("isLoggedIn", userProfile.isLoggedIn)
         }
         root.put("profile", profileObj)
 
@@ -404,7 +403,7 @@ object ProfileBackupManager {
                 email = profileObj.optString("email", "cooolget06@gmail.com"),
                 avatarPreset = profileObj.optString("avatarPreset", "lotus_aurionyx"),
                 avatarUri = if (profileObj.has("avatarUri")) profileObj.optString("avatarUri").takeIf { it.isNotBlank() } else null,
-                isLoggedIn = profileObj.optBoolean("isLoggedIn", false)
+                isLoggedIn = false
             )
         } else UserProfile()
 
