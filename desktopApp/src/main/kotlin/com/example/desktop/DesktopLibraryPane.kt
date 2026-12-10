@@ -256,7 +256,7 @@ private fun DesktopLibraryListPane(
 
 
     }
-
+}
 
 @Composable
 private fun DesktopNowPlayingPane(
@@ -451,7 +451,7 @@ private fun DesktopNowPlayingPane(
                 }
             }
     }
-
+}
 
 @Composable
 private fun DesktopTrackRow(
