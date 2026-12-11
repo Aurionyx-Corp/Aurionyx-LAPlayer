@@ -41,6 +41,7 @@ object AurionyxCryptoManager {
     const val GCM_IV_BYTES = 12
     const val GCM_TAG_BITS = 128
     const val BACKUP_FORMAT_MAGIC = "AURIONYX_LAPLAYER_ENCRYPTED_V1"
+    private const val MAX_BACKUP_CIPHERTEXT_BYTES = 100 * 1024 * 1024
 
     private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
     private const val VAULT_KEY_ALIAS = "aurionyx_laplayer_vault_aes256_v1"
@@ -176,12 +177,15 @@ object AurionyxCryptoManager {
      * Wraps JSON payload into a tamper-evident AES-256-GCM + PBKDF2-HMAC-SHA256 .laplayer envelope.
      */
     fun encryptBackupEnvelope(plaintextJson: String, passphrase: String): String {
+        require(passphrase.isNotBlank()) { "A backup password is required" }
+        val plaintext = plaintextJson.toByteArray(Charsets.UTF_8)
+        require(plaintext.size <= MAX_BACKUP_CIPHERTEXT_BYTES - GCM_TAG_BITS / 8) { "Backup payload is too large" }
         val salt = generateSalt(SALT_BYTES)
         val chars = passphrase.toCharArray()
         val key = deriveKeyPbkdf2(chars, salt, PBKDF2_ITERATIONS, KEY_LENGTH_BITS)
         chars.fill('\u0000')
         return try {
-            val (iv, ciphertext) = encryptAesGcm(plaintextJson.toByteArray(Charsets.UTF_8), key)
+            val (iv, ciphertext) = encryptAesGcm(plaintext, key)
             JSONObject().apply {
                 put("format", BACKUP_FORMAT_MAGIC)
                 put("ecosystem", "Aurionyx")
@@ -224,6 +228,10 @@ object AurionyxCryptoManager {
         val salt = Base64.decode(obj.getString("salt"), Base64.NO_WRAP)
         val iv = Base64.decode(obj.getString("iv"), Base64.NO_WRAP)
         val ciphertext = Base64.decode(obj.getString("ciphertext"), Base64.NO_WRAP)
+        require(salt.size == SALT_BYTES) { "Invalid backup salt" }
+        require(iv.size == GCM_IV_BYTES) { "Invalid backup nonce" }
+        require(ciphertext.size >= GCM_TAG_BITS / 8) { "Invalid backup ciphertext" }
+        require(ciphertext.size <= MAX_BACKUP_CIPHERTEXT_BYTES) { "Backup file is too large" }
 
         val chars = passphrase.toCharArray()
         val key = deriveKeyPbkdf2(chars, salt, iterations, KEY_LENGTH_BITS)
@@ -270,7 +278,7 @@ object AurionyxCryptoManager {
             val wrapper = JSONObject(vaultFile.readText(Charsets.UTF_8))
             val iv = Base64.decode(wrapper.getString("iv"), Base64.NO_WRAP)
             val ciphertext = Base64.decode(wrapper.getString("payload"), Base64.NO_WRAP)
-            val keyStoreKey = getOrCreateVaultSecretKey(context)
+            val keyStoreKey = getOrCreateVaultSecretKey(context, createIfMissing = false)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, keyStoreKey, GCMParameterSpec(GCM_TAG_BITS, iv))
             String(cipher.doFinal(ciphertext), Charsets.UTF_8)
@@ -280,10 +288,11 @@ object AurionyxCryptoManager {
         }
     }
 
-    private fun getOrCreateVaultSecretKey(context: Context): SecretKey {
+    private fun getOrCreateVaultSecretKey(context: Context, createIfMissing: Boolean = true): SecretKey {
         val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
         val existing = keyStore.getKey(VAULT_KEY_ALIAS, null) as? SecretKey
         if (existing != null) return existing
+        check(createIfMissing) { "The original vault key is missing; refusing to replace it" }
 
         val keyGenerator = javax.crypto.KeyGenerator.getInstance(
             KeyProperties.KEY_ALGORITHM_AES,
