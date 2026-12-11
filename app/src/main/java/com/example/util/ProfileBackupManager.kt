@@ -225,7 +225,7 @@ object ProfileBackupManager {
             val encryptedEnvelope = AurionyxCryptoManager.encryptBackupEnvelope(payloadJson, passphrase)
             val bytes = encryptedEnvelope.toByteArray(Charsets.UTF_8)
 
-            val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+            val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
             val fileName = "LAPlayer_Backup_$timeStamp.lapprofile"
 
             val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
@@ -338,7 +338,7 @@ object ProfileBackupManager {
                 require(passphrase.length >= 12) { "Choose a password of at least 12 characters to protect the migrated backup" }
                 val backupDir = File(context.filesDir, "backups").apply { if (!exists() && !mkdirs()) error("Cannot create backup directory") }
                 val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                val destination = File(backupDir, "LAPlayer_Migrated_$stamp.lapprofile")
+                val destination = File(backupDir, "LAPlayer_Migrated_${stamp}_${UUID.randomUUID().toString().take(8)}.lapprofile")
                 val temporary = File(backupDir, "${destination.name}.tmp")
                 val envelope = AurionyxCryptoManager.encryptBackupEnvelope(rawText, passphrase)
                 FileOutputStream(temporary).use { it.write(envelope.toByteArray(Charsets.UTF_8)); it.fd.sync() }
