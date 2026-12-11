@@ -1841,7 +1841,7 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun exportProfile(onSuccess: (ExportResult) -> Unit, onError: (String) -> Unit) {
+    fun exportProfile(passphrase: String, onSuccess: (ExportResult) -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val currentSettings = preferences.settingsFlow.firstOrNull() ?: PlayerSettings()
@@ -1849,7 +1849,8 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                 val allTracks = repository.getAllTracksDirect()
                 val favoriteUris = allTracks.filter { it.isFavorite }.map { it.uri }
 
-                val result = ProfileBackupManager.exportProfile(
+                val result = ProfileBackupManager.exportEncryptedBackup(
+                    passphrase = passphrase,
                     context = app,
                     userProfile = _uiState.value.userProfile,
                     settings = currentSettings.copy(
@@ -1884,9 +1885,9 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun importProfile(fileUri: Uri, onSuccess: (String) -> Unit, onError: (String) -> Unit) {
+    fun importProfile(fileUri: Uri, passphrase: String, onSuccess: (String) -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            val result = ProfileBackupManager.importProfile(app, fileUri)
+            val result = ProfileBackupManager.importProfile(app, fileUri, passphrase)
             result.onSuccess { backup ->
                 try {
                     // 1. Restore profile data without importing authentication state.
