@@ -177,7 +177,7 @@ object AurionyxCryptoManager {
      * Wraps JSON payload into a tamper-evident AES-256-GCM + PBKDF2-HMAC-SHA256 .laplayer envelope.
      */
     fun encryptBackupEnvelope(plaintextJson: String, passphrase: String): String {
-        require(passphrase.isNotBlank()) { "A backup password is required" }
+        require(passphrase.length >= 12) { "Backup passwords must contain at least 12 characters" }
         val plaintext = plaintextJson.toByteArray(Charsets.UTF_8)
         require(plaintext.size <= MAX_BACKUP_CIPHERTEXT_BYTES - GCM_TAG_BITS / 8) { "Backup payload is too large" }
         val salt = generateSalt(SALT_BYTES)
@@ -199,6 +199,7 @@ object AurionyxCryptoManager {
             }.toString(2)
         } finally {
             key.fill(0)
+            plaintext.fill(0)
         }
     }
 
