@@ -1946,6 +1946,7 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                     // 5. Playlists & Favorites
                     val plData = backup.playlists.map { Pair(it.name, it.trackUris) }
                     repository.restorePlaylistsAndFavorites(plData, backup.favoriteTrackUris)
+                    audioPinRepository.restorePins(backup.audioPins)
 
                     val summary = String.format(s().restoredBackupSummary, backup.playlists.size, backup.customPresets.size)
                     withContext(Dispatchers.Main) {
