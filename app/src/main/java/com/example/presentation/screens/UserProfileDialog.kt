@@ -550,7 +550,7 @@ fun UserProfileDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         if (isExport) {
-                            "Create a strong password of at least 12 characters. You will need this exact password to restore the .lapprofile file."
+                            "Enter the password for your active local profile (at least 12 characters). This same password encrypts the .lapprofile and is required to restore it."
                         } else {
                             "For encrypted backups, enter the password used when they were created. For an older unencrypted .lapprofile, choose a new password of at least 12 characters; LAPlayer will create a separate encrypted copy and leave the original untouched."
                         }
