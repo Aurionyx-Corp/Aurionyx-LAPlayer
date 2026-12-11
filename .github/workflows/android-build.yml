@@ -30,7 +30,30 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Generate temporary debug keystore
+      # Trusted push/manual builds use the persistent upload key.
+      # Pull-request builds never receive signing secrets.
+      - name: Validate signing secrets and restore keystore
+        if: github.event_name != 'pull_request'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$ANDROID_STORE_PASSWORD" || { echo "Missing ANDROID_STORE_PASSWORD"; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing ANDROID_KEY_PASSWORD"; exit 1; }
+          KEYSTORE_PATH="$RUNNER_TEMP/aurionyx-laplayer-upload.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH" || { echo "Decoded keystore is empty"; exit 1; }
+          echo "KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "STORE_PASSWORD=$ANDROID_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      # PR builds use a throwaway debug key; no repository signing secret is exposed.
+      - name: Generate temporary debug keystore for pull requests
+        if: github.event_name == 'pull_request'
         run: |
           keytool -genkeypair -v \
             -keystore debug.keystore \
@@ -42,12 +65,39 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Build Android debug APK
+      - name: Build persistently signed Android APK
+        if: github.event_name != 'pull_request'
+        run: ./gradlew :app:assembleRelease
+
+      - name: Build PR debug APK
+        if: github.event_name == 'pull_request'
         run: ./gradlew :app:assembleDebug
 
-      - name: Upload Android APK
+      - name: Upload signed Android preview APK
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: LAPlayer-5-NEXT-Android-preview
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload pull-request debug APK
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAPlayer-5-NEXT-Android-PR-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove temporary signing keystore
+        if: always()
+        shell: bash
+        run: |
+          if [ -n "${KEYSTORE_PATH:-}" ] && [ -f "$KEYSTORE_PATH" ]; then
+            rm -f "$KEYSTORE_PATH"
+          fi
+          if [ -f debug.keystore ]; then
+            rm -f debug.keystore
+          fi
