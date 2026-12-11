@@ -76,7 +76,7 @@ object ProfileBackupManager {
 
     /**
      * Serializes full user profile, playlists, equalizer, themes, and Audio Pins into JSON
-     * for both AES-256-GCM encrypted .laplayer backups and the local security vault.
+     * for both AES-256-GCM encrypted .lapprofile backups and the local security vault.
      */
     fun serializePayloadJson(
         userProfile: UserProfile,
@@ -199,75 +199,7 @@ object ProfileBackupManager {
     }
 
     /**
-     * Preserved standard .lapprofile JSON export for full compatibility with existing
-     * LAPlayer profile backups.
-     */
-    suspend fun exportProfile(
-        context: Context,
-        userProfile: UserProfile,
-        settings: PlayerSettings,
-        customPresets: List<EqualizerPreset>,
-        playlistsWithTracks: List<Pair<Playlist, List<Track>>>,
-        favoriteTrackUris: List<String>,
-        audioPins: List<AudioPin> = emptyList()
-    ): Result<ExportResult> = withContext(Dispatchers.IO) {
-        try {
-            val payloadJson = serializePayloadJson(
-                userProfile = userProfile,
-                settings = settings,
-                customPresets = customPresets,
-                playlistsWithTracks = playlistsWithTracks,
-                favoriteTrackUris = favoriteTrackUris,
-                audioPins = audioPins
-            )
-            val bytes = payloadJson.toByteArray(Charsets.UTF_8)
-
-            val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-            val fileName = "LAPlayer_Backup_$timeStamp.lapprofile"
-
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            val targetFile = try {
-                if (downloadsDir != null && (downloadsDir.exists() || downloadsDir.mkdirs())) {
-                    File(downloadsDir, fileName).also { file ->
-                        FileOutputStream(file).use { it.write(bytes) }
-                    }
-                } else {
-                    val appDocsDir = File(context.filesDir, "backups").apply { if (!exists()) mkdirs() }
-                    File(appDocsDir, fileName).also { file ->
-                        FileOutputStream(file).use { it.write(bytes) }
-                    }
-                }
-            } catch (_: Throwable) {
-                val appDocsDir = File(context.filesDir, "backups").apply { if (!exists()) mkdirs() }
-                File(appDocsDir, fileName).also { file ->
-                    FileOutputStream(file).use { it.write(bytes) }
-                }
-            }
-
-            val internalBackupDir = File(context.filesDir, "backups").apply { if (!exists()) mkdirs() }
-            val internalCopy = File(internalBackupDir, fileName)
-            if (internalCopy.absolutePath != targetFile.absolutePath) {
-                FileOutputStream(internalCopy).use { it.write(bytes) }
-            }
-
-            Result.success(
-                ExportResult(
-                    file = if (internalCopy.exists()) internalCopy else targetFile,
-                    filePath = targetFile.absolutePath,
-                    sizeBytes = targetFile.length(),
-                    playlistCount = playlistsWithTracks.size,
-                    presetCount = customPresets.size,
-                    pinCount = audioPins.size,
-                    isEncrypted = false
-                )
-            )
-        } catch (t: Throwable) {
-            Result.failure(t)
-        }
-    }
-
-    /**
-     * Exports encrypted profile backup (.laplayer) using AES-256-GCM + PBKDF2-HMAC-SHA256.
+     * Exports encrypted profile backup (.lapprofile) using AES-256-GCM + PBKDF2-HMAC-SHA256.
      */
     suspend fun exportEncryptedBackup(
         context: Context,
@@ -292,7 +224,7 @@ object ProfileBackupManager {
             val bytes = encryptedEnvelope.toByteArray(Charsets.UTF_8)
 
             val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-            val fileName = "LAPlayer_Backup_$timeStamp.laplayer"
+            val fileName = "LAPlayer_Backup_$timeStamp.lapprofile"
 
             val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             val targetFile = try {
@@ -345,9 +277,9 @@ object ProfileBackupManager {
                 "${context.packageName}.provider",
                 file
             )
-            val isLaplayer = file.name.endsWith(".laplayer", ignoreCase = true)
+            val isEncryptedProfile = file.name.endsWith(".lapprofile", ignoreCase = true) || file.name.endsWith(".laplayer", ignoreCase = true)
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = if (isLaplayer) "application/octet-stream" else "application/json"
+                type = if (isEncryptedProfile) "application/octet-stream" else "application/json"
                 putExtra(Intent.EXTRA_STREAM, contentUri)
                 putExtra(Intent.EXTRA_SUBJECT, "LAPlayer Encrypted Backup")
                 putExtra(Intent.EXTRA_TEXT, "LAPlayer encrypted backup (${file.name})")
@@ -364,8 +296,7 @@ object ProfileBackupManager {
     }
 
     /**
-     * Reads and parses an encrypted .laplayer (AES-256-GCM + PBKDF2-HMAC-SHA256)
-     * or legacy .lapprofile JSON file from SAF Uri.
+     * Reads and parses encrypted .lapprofile / legacy .laplayer backups, or legacy plaintext .lapprofile JSON from SAF Uri.
      */
     suspend fun importProfile(
         context: Context,
