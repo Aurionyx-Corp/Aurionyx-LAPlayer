@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -272,7 +273,15 @@ object AurionyxCryptoManager {
                 put("payload", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
                 put("updatedAt", System.currentTimeMillis())
             }
-            vaultFile.writeText(wrapper.toString(), Charsets.UTF_8)
+            val temporary = File(context.filesDir, "$VAULT_FILE_NAME.tmp")
+            FileOutputStream(temporary).use { stream ->
+                stream.write(wrapper.toString().toByteArray(Charsets.UTF_8))
+                stream.fd.sync()
+            }
+            if (!temporary.renameTo(vaultFile)) {
+                temporary.delete()
+                error("Could not atomically replace the encrypted vault")
+            }
         } catch (t: Throwable) {
             Log.e(TAG, "Encrypted vault write failed; no plaintext fallback will be created", t)
             throw IllegalStateException("Secure local vault is unavailable", t)
@@ -284,12 +293,20 @@ object AurionyxCryptoManager {
             val vaultFile = File(context.filesDir, VAULT_FILE_NAME)
             if (!vaultFile.exists()) return@withContext null
             val wrapper = JSONObject(vaultFile.readText(Charsets.UTF_8))
+            require(wrapper.optInt("version", -1) == 1) { "Unsupported vault version" }
+            require(wrapper.optString("cipher") == "AES-256-GCM-KEYSTORE") { "Unsupported vault cipher" }
             val iv = Base64.decode(wrapper.getString("iv"), Base64.NO_WRAP)
             val ciphertext = Base64.decode(wrapper.getString("payload"), Base64.NO_WRAP)
+            require(iv.size == GCM_IV_BYTES && ciphertext.size >= GCM_TAG_BITS / 8) { "Malformed encrypted vault" }
             val keyStoreKey = getOrCreateVaultSecretKey(context, createIfMissing = false)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, keyStoreKey, GCMParameterSpec(GCM_TAG_BITS, iv))
-            String(cipher.doFinal(ciphertext), Charsets.UTF_8)
+            val plaintext = cipher.doFinal(ciphertext)
+            try {
+                String(plaintext, Charsets.UTF_8)
+            } finally {
+                plaintext.fill(0)
+            }
         } catch (t: Throwable) {
             Log.w(TAG, "Vault read skipped cleanly: ${t.message}")
             null
