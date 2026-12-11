@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -73,6 +74,7 @@ data class BackupData(
 )
 
 object ProfileBackupManager {
+    private const val MAX_BACKUP_FILE_BYTES = 100 * 1024 * 1024
 
     /**
      * Serializes full user profile, playlists, equalizer, themes, and Audio Pins into JSON
@@ -209,7 +211,7 @@ object ProfileBackupManager {
         customPresets: List<EqualizerPreset>,
         playlistsWithTracks: List<Pair<Playlist, List<Track>>>,
         favoriteTrackUris: List<String>,
-        audioPins: List<AudioPin>
+        audioPins: List<AudioPin> = emptyList()
     ): Result<ExportResult> = withContext(Dispatchers.IO) {
         try {
             val payloadJson = serializePayloadJson(
@@ -304,20 +306,49 @@ object ProfileBackupManager {
         passphrase: String? = null
     ): Result<BackupData> = withContext(Dispatchers.IO) {
         try {
-            val rawText = context.contentResolver.openInputStream(fileUri)?.use { input ->
-                input.bufferedReader(Charsets.UTF_8).readText()
-            } ?: return@withContext Result.failure(IllegalArgumentException("Cannot read backup file"))
-
-            val jsonString = if (AurionyxCryptoManager.isEncryptedBackupEnvelope(rawText)) {
-                if (passphrase.isNullOrEmpty()) {
-                    return@withContext Result.failure(EncryptedPassphraseRequiredException())
+            val rawBytes = context.contentResolver.openInputStream(fileUri)?.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= MAX_BACKUP_FILE_BYTES) { "Backup file is too large" }
+                    output.write(buffer, 0, count)
                 }
+                output.toByteArray()
+            } ?: return@withContext Result.failure(IllegalArgumentException("Cannot read backup file"))
+            val rawText = String(rawBytes, Charsets.UTF_8)
+
+            val encrypted = AurionyxCryptoManager.isEncryptedBackupEnvelope(rawText)
+            if (passphrase.isNullOrBlank()) {
+                return@withContext Result.failure(EncryptedPassphraseRequiredException())
+            }
+            val jsonString = if (encrypted) {
                 AurionyxCryptoManager.decryptBackupEnvelope(rawText, passphrase)
             } else {
                 rawText
             }
+            val backup = parsePayloadJson(jsonString)
 
-            Result.success(parsePayloadJson(jsonString))
+            // Legacy plaintext files are never overwritten. Import creates a separate,
+            // password-protected copy in app-private storage before returning the data.
+            if (!encrypted) {
+                require(passphrase.length >= 12) { "Choose a password of at least 12 characters to protect the migrated backup" }
+                val backupDir = File(context.filesDir, "backups").apply { if (!exists() && !mkdirs()) error("Cannot create backup directory") }
+                val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                val destination = File(backupDir, "LAPlayer_Migrated_$stamp.lapprofile")
+                val temporary = File(backupDir, "${destination.name}.tmp")
+                val envelope = AurionyxCryptoManager.encryptBackupEnvelope(rawText, passphrase)
+                FileOutputStream(temporary).use { it.write(envelope.toByteArray(Charsets.UTF_8)); it.fd.sync() }
+                if (!temporary.renameTo(destination)) {
+                    temporary.delete()
+                    error("Could not safely save the encrypted migrated backup")
+                }
+            }
+
+            Result.success(backup)
         } catch (t: Throwable) {
             Result.failure(t)
         }
