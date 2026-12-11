@@ -41,7 +41,8 @@ object AurionyxCryptoManager {
     const val SALT_BYTES = 16
     const val GCM_IV_BYTES = 12
     const val GCM_TAG_BITS = 128
-    const val BACKUP_FORMAT_MAGIC = "AURIONYX_LAPLAYER_ENCRYPTED_V1"
+    const val BACKUP_FORMAT_MAGIC = "AURIONYX_LAPLAYER_ENCRYPTED_V2"
+    private const val LEGACY_BACKUP_FORMAT_MAGIC = "AURIONYX_LAPLAYER_ENCRYPTED_V1"
     private const val MAX_BACKUP_CIPHERTEXT_BYTES = 100 * 1024 * 1024
 
     private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
@@ -155,22 +156,24 @@ object AurionyxCryptoManager {
         }
     }
 
-    fun encryptAesGcm(plaintext: ByteArray, keyBytes: ByteArray): Pair<ByteArray, ByteArray> {
+    fun encryptAesGcm(plaintext: ByteArray, keyBytes: ByteArray, aad: ByteArray? = null): Pair<ByteArray, ByteArray> {
         val iv = ByteArray(GCM_IV_BYTES)
         secureRandom.nextBytes(iv)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         val keySpec = SecretKeySpec(keyBytes, "AES")
         val gcmSpec = GCMParameterSpec(GCM_TAG_BITS, iv)
         cipher.init(Cipher.ENCRYPT_MODE, keySpec, gcmSpec)
+        if (aad != null) cipher.updateAAD(aad)
         val ciphertext = cipher.doFinal(plaintext)
         return Pair(iv, ciphertext)
     }
 
-    fun decryptAesGcm(ciphertext: ByteArray, iv: ByteArray, keyBytes: ByteArray): ByteArray {
+    fun decryptAesGcm(ciphertext: ByteArray, iv: ByteArray, keyBytes: ByteArray, aad: ByteArray? = null): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         val keySpec = SecretKeySpec(keyBytes, "AES")
         val gcmSpec = GCMParameterSpec(GCM_TAG_BITS, iv)
         cipher.init(Cipher.DECRYPT_MODE, keySpec, gcmSpec)
+        if (aad != null) cipher.updateAAD(aad)
         return cipher.doFinal(ciphertext)
     }
 
@@ -189,7 +192,8 @@ object AurionyxCryptoManager {
             chars.fill('\u0000')
         }
         return try {
-            val (iv, ciphertext) = encryptAesGcm(plaintext, key)
+            val aad = BACKUP_FORMAT_MAGIC.toByteArray(Charsets.UTF_8)
+            val (iv, ciphertext) = encryptAesGcm(plaintext, key, aad)
             JSONObject().apply {
                 put("format", BACKUP_FORMAT_MAGIC)
                 put("ecosystem", "Aurionyx")
@@ -225,7 +229,8 @@ object AurionyxCryptoManager {
      */
     fun decryptBackupEnvelope(rawEnvelope: String, passphrase: String): String {
         val obj = JSONObject(rawEnvelope)
-        if (obj.optString("format") != BACKUP_FORMAT_MAGIC) {
+        val format = obj.optString("format")
+        if (format != BACKUP_FORMAT_MAGIC && format != LEGACY_BACKUP_FORMAT_MAGIC) {
             throw IllegalArgumentException("Unsupported encrypted backup format")
         }
         val iterations = obj.optInt("iterations", -1)
@@ -246,8 +251,13 @@ object AurionyxCryptoManager {
             chars.fill('\u0000')
         }
         return try {
-            val decrypted = decryptAesGcm(ciphertext, iv, key)
-            String(decrypted, Charsets.UTF_8)
+            val aad = if (format == BACKUP_FORMAT_MAGIC) format.toByteArray(Charsets.UTF_8) else null
+            val decrypted = decryptAesGcm(ciphertext, iv, key, aad)
+            try {
+                String(decrypted, Charsets.UTF_8)
+            } finally {
+                decrypted.fill(0)
+            }
         } finally {
             key.fill(0)
         }
