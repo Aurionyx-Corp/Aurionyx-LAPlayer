@@ -54,6 +54,10 @@ kotlin {
             implementation(compose.desktop.common)
             implementation(libs.kotlinx.coroutines.swing)
             implementation(libs.vlcj)
+            // Java Sound MP3 SPI keeps MP3 playback available when the optional VLC runtime cannot start.
+            implementation("com.googlecode.soundlibs:mp3spi:1.9.5-1")
+            implementation(libs.okhttp)
+            implementation(libs.moshi.kotlin)
         }
     }
 }

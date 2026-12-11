@@ -67,7 +67,9 @@ class AutoCoverArtManager(
                 }
             }
 
-            val cacheKey = track.id
+            val cleanArtist = cleanSearchTerm(track.artist)
+            val cleanTitle = cleanSearchTerm(track.title, preserveVersionMarkers = true)
+            val cacheKey = "${track.id}|${cleanArtist}|${cleanTitle}"
             memoryCache[cacheKey]?.let { return@withContext it }
 
             // 2. Check local folder first (cover.jpg, folder.jpg, front.jpg, album.jpg, etc.)
@@ -87,9 +89,6 @@ class AutoCoverArtManager(
             }
 
             // 4. Online Search (iTunes) strictly if Artist and Title match accurately (90%+)
-            val cleanArtist = cleanSearchTerm(track.artist)
-            val cleanTitle = cleanSearchTerm(track.title)
-
             // Do not assign covers to "Unknown Artist" or generic titles
             if (isGenericArtist(cleanArtist) || isGenericTitle(cleanTitle)) {
                 return@withContext null
@@ -118,7 +117,7 @@ class AutoCoverArtManager(
 
             val request = Request.Builder()
                 .url(highResUrl)
-                .header("User-Agent", "LAPlayer/1.0")
+                .header("User-Agent", "LAPlayer/5-NEXT")
                 .build()
 
             client.newCall(request).execute().use { response ->
@@ -240,7 +239,7 @@ class AutoCoverArtManager(
         try {
             val query = "$artist $title".trim()
             val encoded = URLEncoder.encode(query, "UTF-8")
-            val url = "https://itunes.apple.com/search?term=$encoded&media=music&entity=song&limit=5"
+            val url = "https://itunes.apple.com/search?term=$encoded&media=music&entity=song&limit=10"
 
             val request = Request.Builder()
                 .url(url)
@@ -253,6 +252,8 @@ class AutoCoverArtManager(
                 val json = JSONObject(bodyStr)
                 val results = json.optJSONArray("results") ?: return null
 
+                var bestArtwork: String? = null
+                var bestScore = 0f
                 for (i in 0 until results.length()) {
                     val item = results.getJSONObject(i)
                     val resultArtist = item.optString("artistName", "")
@@ -260,16 +261,19 @@ class AutoCoverArtManager(
 
                     val simArtist = calculateSimilarity(artist, resultArtist)
                     val simTitle = calculateSimilarity(title, resultTitle)
+                    val score = (simArtist + simTitle) / 2.0f
 
-                    // 90%+ match requirement
-                    val avgSimilarity = (simArtist + simTitle) / 2.0f
-                    if (avgSimilarity >= 0.90f || (simArtist >= 0.88f && simTitle >= 0.88f)) {
+                    // Require a strong match for BOTH artist and title. This avoids
+                    // assigning the wrong album/edition to tracks with similar names.
+                    if (simArtist >= 0.88f && simTitle >= 0.88f && score >= 0.90f && score > bestScore) {
                         val artwork = item.optString("artworkUrl100", "")
                         if (artwork.isNotBlank()) {
-                            return artwork
+                            bestArtwork = artwork
+                            bestScore = score
                         }
                     }
                 }
+                return bestArtwork
             }
         } catch (e: Exception) {
             Log.w("AutoCoverArtManager", "iTunes accurate search error: ${e.message}")
@@ -278,8 +282,8 @@ class AutoCoverArtManager(
     }
 
     private fun calculateSimilarity(s1: String, s2: String): Float {
-        val a = s1.trim().lowercase()
-        val b = s2.trim().lowercase()
+        val a = s1.trim().lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
+        val b = s2.trim().lowercase().replace(Regex("[^\\p{L}\\p{N}]"), "")
         if (a == b) return 1.0f
         if (a.isEmpty() || b.isEmpty()) return 0.0f
         if (a.contains(b) || b.contains(a)) {
@@ -320,26 +324,38 @@ class AutoCoverArtManager(
                 low.matches(Regex("track[ _-]?\\d+")) || low.matches(Regex("audio[ _-]?\\d+"))
     }
 
-    private fun cleanSearchTerm(term: String?): String {
+    private fun cleanSearchTerm(term: String?, preserveVersionMarkers: Boolean = false): String {
         if (term == null) return ""
+        val versionMarker = Regex(
+            "(?i)\\b(remix|live|acoustic|instrumental|radio edit|extended|sped up|slowed|version|mix|edit)\\b"
+        )
         return term
-            .replace(Regex("\\[.*?\\]"), "")
-            .replace(Regex("\\(.*?\\)"), "")
-            .replace(Regex("(?i)feat\\..*|ft\\..*"), "")
+            .replace(Regex("\\[(.*?)]")) { match ->
+                if (preserveVersionMarkers && versionMarker.containsMatchIn(match.value)) " ${match.groupValues[1]} " else ""
+            }
+            .replace(Regex("\\((.*?)\\)")) { match ->
+                if (preserveVersionMarkers && versionMarker.containsMatchIn(match.value)) " ${match.groupValues[1]} " else ""
+            }
+            .replace(Regex("(?i)\\s+(feat\\.?|ft\\.?)\\s+.*$"), "")
+            .replace(Regex("[\\s_-]+"), " ")
             .trim()
     }
 
     private suspend fun ensureCacheClearedOnce() {
         val prefs = context.getSharedPreferences("cover_cache_prefs", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("cleared_v5", false)) {
+        if (!prefs.getBoolean("cleared_v6", false)) {
             try {
-                downloadedCoversDir.listFiles()?.forEach { it.delete() }
+                downloadedCoversDir.listFiles()?.forEach { file ->
+                    if (file.isFile && !file.delete()) {
+                        throw IllegalStateException("Could not delete cached cover: ${file.name}")
+                    }
+                }
                 trackDao.clearDownloadedCoversArtwork()
+                prefs.edit().putBoolean("cleared_v6", true).apply()
                 Log.d("AutoCoverArtManager", "Old mismatched cover cache cleared successfully.")
             } catch (e: Exception) {
-                Log.w("AutoCoverArtManager", "Error clearing old cover cache: ${e.message}")
-            } finally {
-                prefs.edit().putBoolean("cleared_v5", true).apply()
+                // Keep the migration pending so the next lookup can retry it.
+                Log.w("AutoCoverArtManager", "Error clearing old cover cache; will retry: ${e.message}")
             }
         }
     }

@@ -455,7 +455,7 @@ val stringsKk: AppStrings = object : AppStrings {
     override val authSignInTab = "Кіру"
     override val authRegisterTab = "Тіркелу"
     override val authDisplayNameOptional = "Есіміңіз (міндетті емес)"
-    override val authEmailAddress = "Электрондық пошта"
+    override val authEmailAddress = "Профиль атауы"
     override val authPasswordMin6 = "Құпиясөз (кемінде 6 таңба)"
     override val authTogglePassword = "Құпиясөзді көрсету немесе жасыру"
     override val authConfirmPassword = "Құпиясөзді растау"
@@ -498,12 +498,12 @@ val stringsKk: AppStrings = object : AppStrings {
     override val drawerEditionSubtitle = "Liquid Calm шығарылымы"
 
     // --- About & Legal ---
-    override val aboutHeaderSubtitle = "LAPlayer v4.0 | Liquid Glass & AIMP Classic шығарылымы"
+    override val aboutHeaderSubtitle = "LAPlayer 5 NEXT | Liquid Glass & AIMP Classic шығарылымы"
     override val aboutDescription = "Liquid Glass эстетикасы, студиялық DSP, FFmpeg түрлендіргіші және толық офлайн құпиялылығы бар жаңа буын аудио және бейне ойнатқышы."
     override val aboutLocalPrivacyTitle = "Жергілікті құпиялылық"
     override val aboutLocalPrivacyBody = "Барлық деректеріңіз құрылғыңызда қалады. Профильді, тыңдау тарихын немесе медиафайлдарды сыртқы серверлерге жинамаймыз және жібермейміз."
     override val aboutGotIt = "Түсінікті"
-    override val aboutFeedbackEmailSubject = "LAPlayer 4.0 туралы пікір"
+    override val aboutFeedbackEmailSubject = "LAPlayer 5 NEXT туралы пікір"
     override val aboutFeedbackChooser = "Пікір жіберу"
     override val aboutFeedbackBtn = "Пікір жазу (cooolget06@gmail.com)"
     override val aboutShareAppText = "Aurionyx ұсынған LAPlayer-ді байқап көріңіз — Liquid Glass стилі және кәсіби дыбыс!"
@@ -579,7 +579,7 @@ val stringsKk: AppStrings = object : AppStrings {
           Aurionyx Creative Audio Labs
 
         • Өнім атауы:
-          LAPlayer 3.0 (Liquid Audio Player)
+          LAPlayer 5 NEXT (Liquid Audio Player)
 
         • Шығарылған жылы: 2026
         • Платформа: Android 7.0+
@@ -593,7 +593,7 @@ val stringsKk: AppStrings = object : AppStrings {
     override val aimpBookmarks = "Бетбелгілер"
     override val aimpLiquidGlassMode = "Liquid Glass режимі"
     override val aimpExit = "Шығу"
-    override val aimpSettingsTitle = "AIMP Баптаулары // LAPlayer 3.0"
+    override val aimpSettingsTitle = "AIMP Баптаулары // LAPlayer 5 NEXT"
     override val aimpEqPresetFormat = "Пресет: %s"
     override val aimpEqPresetsHeader = "ЭКВАЛАЙЗЕР ПРЕСЕТТЕРІ"
     override val aimpStudioDspHeader = "СТУДИЯЛЫҚ DSP ӘСЕРЛЕРІ"
@@ -717,7 +717,7 @@ val stringsKk: AppStrings = object : AppStrings {
     override val studioDrcDesc = "Теңдестірілген дыбыс үшін жұмсақ стерео-компрессор (-14 dBFS, 2.2:1)"
     override val keyboardLayoutSwitchHint = "Пернетақта"
 
-    // --- LAPlayer 4.0: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
+    // --- LAPlayer 5 NEXT: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
     override val speechAndKeyboardSectionTitle = "ALKeyboard, дауыс және аударма"
     override val speechAndKeyboardSectionDesc = "Aurionyx Liquid Keyboard (ALKeyboard), Whisper LiteRT дауыспен теру және офлайн аударма"
     override val whisperModelCardTitle = "Офлайн Whisper сөйлеу моделі"

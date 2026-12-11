@@ -455,7 +455,7 @@ val stringsZh: AppStrings = object : AppStrings {
     override val authSignInTab = "登录"
     override val authRegisterTab = "注册"
     override val authDisplayNameOptional = "昵称（选填）"
-    override val authEmailAddress = "电子邮箱"
+    override val authEmailAddress = "个人资料名称"
     override val authPasswordMin6 = "密码（至少 6 位）"
     override val authTogglePassword = "显示或隐藏密码"
     override val authConfirmPassword = "确认密码"
@@ -498,12 +498,12 @@ val stringsZh: AppStrings = object : AppStrings {
     override val drawerEditionSubtitle = "流光纯净版 (Liquid Calm)"
 
     // About & Legal
-    override val aboutHeaderSubtitle = "LAPlayer v4.0 | 流光玻璃 & AIMP 经典版"
+    override val aboutHeaderSubtitle = "LAPlayer 5 NEXT | 流光玻璃 & AIMP 经典版"
     override val aboutDescription = "新一代音视频播放器，融合液态玻璃视觉美学、录音室级 DSP 音效、FFmpeg 音频转换器与纯本地离线隐私保护。"
     override val aboutLocalPrivacyTitle = "纯本地离线隐私"
     override val aboutLocalPrivacyBody = "您的所有数据均仅存储在本地设备。我们绝不会收集、存储或向任何外部服务器传输您的个人资料、收听历史或媒体文件。"
     override val aboutGotIt = "我知道了"
-    override val aboutFeedbackEmailSubject = "LAPlayer 4.0 反馈"
+    override val aboutFeedbackEmailSubject = "LAPlayer 5 NEXT 反馈"
     override val aboutFeedbackChooser = "发送反馈"
     override val aboutFeedbackBtn = "发送反馈 (cooolget06@gmail.com)"
     override val aboutShareAppText = "推荐你使用 Aurionyx 出品的 LAPlayer —— 拥有液态玻璃动效与专业级音质的播放器！"
@@ -579,7 +579,7 @@ val stringsZh: AppStrings = object : AppStrings {
           Aurionyx Creative Audio Labs
 
         • 产品名称：
-          LAPlayer 3.0 (Liquid Audio Player)
+          LAPlayer 5 NEXT (Liquid Audio Player)
 
         • 发布年份：2026
         • 系统要求：Android 7.0+
@@ -593,7 +593,7 @@ val stringsZh: AppStrings = object : AppStrings {
     override val aimpBookmarks = "书签"
     override val aimpLiquidGlassMode = "流光玻璃模式"
     override val aimpExit = "退出"
-    override val aimpSettingsTitle = "AIMP 设置 // LAPlayer 3.0"
+    override val aimpSettingsTitle = "AIMP 设置 // LAPlayer 5 NEXT"
     override val aimpEqPresetFormat = "当前预设: %s"
     override val aimpEqPresetsHeader = "均衡器预设"
     override val aimpStudioDspHeader = "录音室 DSP 音效"
@@ -717,7 +717,7 @@ val stringsZh: AppStrings = object : AppStrings {
     override val studioDrcDesc = "立体声联动软拐点压缩 (-14 dBFS, 2.2:1)，均衡母带听感"
     override val keyboardLayoutSwitchHint = "键盘布局"
 
-    // --- LAPlayer 4.0: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
+    // --- LAPlayer 5 NEXT: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
     override val speechAndKeyboardSectionTitle = "ALKeyboard、语音与翻译"
     override val speechAndKeyboardSectionDesc = "Aurionyx Liquid Keyboard (ALKeyboard)、端侧 Whisper LiteRT 语音输入与离线翻译"
     override val whisperModelCardTitle = "离线 Whisper 语音模型"

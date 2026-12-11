@@ -19,6 +19,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.security.MessageDigest
+import android.util.Base64
+import com.example.data.security.AurionyxCryptoManager
 
 private val Context.sessionDataStore by preferencesDataStore(name = "laplayer_user_session")
 
@@ -105,26 +107,26 @@ class ProfileRepository(
     }
 
     suspend fun register(
-        email: String,
+        profileName: String,
         passwordRaw: String,
         displayName: String = ""
     ): Result<UserProfile> = withContext(Dispatchers.IO) {
-        val cleanEmail = email.trim().lowercase()
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
-            return@withContext Result.failure(IllegalArgumentException("Invalid email format"))
+        val cleanProfileName = profileName.trim().lowercase()
+        if (cleanProfileName.isBlank() || cleanProfileName.length > 40) {
+            return@withContext Result.failure(IllegalArgumentException("Profile name must contain 1–40 characters"))
         }
-        if (passwordRaw.length < 6) {
-            return@withContext Result.failure(IllegalArgumentException("Password must be at least 6 characters"))
+        if (passwordRaw.length < 12) {
+            return@withContext Result.failure(IllegalArgumentException("Password must be at least 12 characters"))
         }
-        val existing = profileDao.getUserProfile(cleanEmail)
+        val existing = profileDao.getUserProfile(cleanProfileName)
         if (existing != null) {
-            return@withContext Result.failure(IllegalStateException("Profile with this email already exists"))
+            return@withContext Result.failure(IllegalStateException("A profile with this name already exists"))
         }
 
         val hash = hashPassword(passwordRaw)
-        val name = displayName.ifBlank { cleanEmail.substringBefore("@") }
+        val name = displayName.ifBlank { profileName.trim() }
         val entity = UserProfileEntity(
-            email = cleanEmail,
+            email = cleanProfileName,
             passwordHash = hash,
             displayName = name,
             theme = "aqua_glass",
@@ -132,22 +134,40 @@ class ProfileRepository(
             createdAt = System.currentTimeMillis()
         )
         profileDao.insertOrUpdateProfile(entity)
-        setActiveEmail(cleanEmail)
+        setActiveEmail(cleanProfileName)
         Result.success(mapEntityToDomain(entity))
     }
 
-    suspend fun login(email: String, passwordRaw: String): Result<UserProfile> = withContext(Dispatchers.IO) {
-        val cleanEmail = email.trim().lowercase()
-        val existing = profileDao.getUserProfile(cleanEmail)
+    suspend fun login(profileName: String, passwordRaw: String): Result<UserProfile> = withContext(Dispatchers.IO) {
+        val cleanProfileName = profileName.trim().lowercase()
+        if (cleanProfileName.isBlank() || cleanProfileName.length > 254) {
+            return@withContext Result.failure(IllegalArgumentException("Invalid profile identifier"))
+        }
+        val existing = profileDao.getUserProfile(cleanProfileName)
             ?: return@withContext Result.failure(IllegalArgumentException("Profile not found"))
 
-        val inputHash = hashPassword(passwordRaw)
-        if (existing.passwordHash != inputHash) {
-            return@withContext Result.failure(IllegalArgumentException("Incorrect password"))
+        val upgradedHash = verifyPasswordAndUpgrade(passwordRaw, existing.passwordHash)
+            ?: return@withContext Result.failure(IllegalArgumentException("Incorrect password"))
+
+        val authenticatedEntity = if (upgradedHash != existing.passwordHash) {
+            existing.copy(passwordHash = upgradedHash).also { profileDao.insertOrUpdateProfile(it) }
+        } else {
+            existing
         }
 
-        setActiveEmail(cleanEmail)
-        Result.success(mapEntityToDomain(existing))
+        setActiveEmail(cleanProfileName)
+        Result.success(mapEntityToDomain(authenticatedEntity))
+    }
+
+    suspend fun verifyActiveProfilePassword(password: String): Boolean = withContext(Dispatchers.IO) {
+        val activeKey = getActiveEmail()?.trim()?.lowercase().orEmpty()
+        if (activeKey.isBlank() || activeKey == "guest@laplayer.local") return@withContext false
+        val existing = profileDao.getUserProfile(activeKey) ?: return@withContext false
+        val upgradedHash = verifyPasswordAndUpgrade(password, existing.passwordHash) ?: return@withContext false
+        if (upgradedHash != existing.passwordHash) {
+            profileDao.insertOrUpdateProfile(existing.copy(passwordHash = upgradedHash))
+        }
+        true
     }
 
     suspend fun logout() = withContext(Dispatchers.IO) {
@@ -185,8 +205,11 @@ class ProfileRepository(
     }
 
     suspend fun saveProfile(profile: UserProfile) = withContext(Dispatchers.IO) {
-        val existing = profileDao.getUserProfile(profile.email)
-        val hash = existing?.passwordHash ?: hashPassword("123456")
+        // Profile preferences may be updated before authentication (or restored
+        // from a backup). Never create an account here with a predictable fallback
+        // password; registration and guest login are the only account-creation paths.
+        val existing = profileDao.getUserProfile(profile.email) ?: return@withContext
+        val hash = existing.passwordHash
 
         val eqJson = JSONObject().apply {
             profile.equalizerPresets.forEach { (name, gains) ->
@@ -212,11 +235,68 @@ class ProfileRepository(
         profileDao.insertOrUpdateProfile(entity)
     }
 
+    /**
+     * Versioned, salted password hash. Legacy SHA-256 hashes are upgraded
+     * transparently after a successful login; no password reset is required.
+     */
     private fun hashPassword(password: String): String {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(password.toByteArray())
-        return bytes.joinToString("") { "%02x".format(it) }
+        val salt = AurionyxCryptoManager.generateSalt(AurionyxCryptoManager.SALT_BYTES)
+        val chars = password.toCharArray()
+        val derived = try {
+            AurionyxCryptoManager.deriveKeyPbkdf2(
+                chars, salt,
+                AurionyxCryptoManager.PBKDF2_ITERATIONS,
+                AurionyxCryptoManager.KEY_LENGTH_BITS
+            )
+        } finally {
+            chars.fill('\u0000')
+        }
+        val saltEncoded = Base64.encodeToString(salt, Base64.NO_WRAP)
+        val hashEncoded = Base64.encodeToString(derived, Base64.NO_WRAP)
+        derived.fill(0)
+        return "pbkdf2-sha256\$" + AurionyxCryptoManager.PBKDF2_ITERATIONS + "\$" + saltEncoded + "\$" + hashEncoded
     }
 
+    /** Returns the current-format hash after successful verification. */
+    private fun verifyPasswordAndUpgrade(password: String, storedHash: String): String? {
+        if (storedHash.startsWith("pbkdf2-sha256\$")) {
+            return try {
+                val parts = storedHash.split('$')
+                if (parts.size != 4) return null
+                val iterations = parts[1].toIntOrNull() ?: return null
+                if (iterations !in 100_000..1_000_000) return null
+                val salt = Base64.decode(parts[2], Base64.NO_WRAP)
+                val expected = Base64.decode(parts[3], Base64.NO_WRAP)
+                val chars = password.toCharArray()
+                val candidate = try {
+                    AurionyxCryptoManager.deriveKeyPbkdf2(
+                        chars, salt, iterations, AurionyxCryptoManager.KEY_LENGTH_BITS
+                    )
+                } finally {
+                    chars.fill('\u0000')
+                }
+                val matches = MessageDigest.isEqual(candidate, expected)
+                candidate.fill(0)
+                expected.fill(0)
+                if (matches) storedHash else null
+            } catch (_: Exception) {
+                null
+            }
+        }
+
+        // Original stored format: 64-character SHA-256 hex. Upgrade on successful login.
+        if (!storedHash.matches(Regex("[0-9a-fA-F]{64}"))) return null
+        val expected = runCatching {
+            ByteArray(32) { index ->
+                storedHash.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+            }
+        }.getOrNull() ?: return null
+        val candidate = MessageDigest.getInstance("SHA-256").digest(password.toByteArray(Charsets.UTF_8))
+        val matches = MessageDigest.isEqual(candidate, expected)
+        candidate.fill(0)
+        expected.fill(0)
+        return if (matches) hashPassword(password) else null
+    }
     private fun mapEntityToDomain(entity: UserProfileEntity): UserProfile {
         val eqMap = mutableMapOf<String, List<Float>>()
         try {

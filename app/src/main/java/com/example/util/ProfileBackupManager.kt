@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -73,10 +74,11 @@ data class BackupData(
 )
 
 object ProfileBackupManager {
+    private const val MAX_BACKUP_FILE_BYTES = 100 * 1024 * 1024
 
     /**
      * Serializes full user profile, playlists, equalizer, themes, and Audio Pins into JSON
-     * for both AES-256-GCM encrypted .laplayer backups and the local security vault.
+     * for both AES-256-GCM encrypted .lapprofile backups and the local security vault.
      */
     fun serializePayloadJson(
         userProfile: UserProfile,
@@ -90,18 +92,17 @@ object ProfileBackupManager {
         root.put("version", 2)
         root.put("appName", "LAPlayer")
         root.put("ecosystem", "Aurionyx")
-        root.put("appVersion", "3.0")
+        root.put("appVersion", "5.0.0")
         root.put("exportTimestamp", System.currentTimeMillis())
 
         // 1. User Profile
         val profileObj = JSONObject().apply {
             put("displayName", userProfile.displayName)
-            put("email", userProfile.email)
+            put("profileName", userProfile.email)
             put("avatarPreset", userProfile.avatarPreset)
             if (userProfile.avatarUri != null) {
                 put("avatarUri", userProfile.avatarUri)
             }
-            put("isLoggedIn", userProfile.isLoggedIn)
         }
         root.put("profile", profileObj)
 
@@ -200,11 +201,11 @@ object ProfileBackupManager {
     }
 
     /**
-     * Preserved standard .lapprofile JSON export for full compatibility with existing
-     * LAPlayer profile backups.
+     * Exports encrypted profile backup (.lapprofile) using AES-256-GCM + PBKDF2-HMAC-SHA256.
      */
-    suspend fun exportProfile(
+    suspend fun exportEncryptedBackup(
         context: Context,
+        passphrase: String,
         userProfile: UserProfile,
         settings: PlayerSettings,
         customPresets: List<EqualizerPreset>,
@@ -221,79 +222,11 @@ object ProfileBackupManager {
                 favoriteTrackUris = favoriteTrackUris,
                 audioPins = audioPins
             )
-            val bytes = payloadJson.toByteArray(Charsets.UTF_8)
-
-            val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-            val fileName = "LAPlayer_Backup_$timeStamp.lapprofile"
-
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            val targetFile = try {
-                if (downloadsDir != null && (downloadsDir.exists() || downloadsDir.mkdirs())) {
-                    File(downloadsDir, fileName).also { file ->
-                        FileOutputStream(file).use { it.write(bytes) }
-                    }
-                } else {
-                    val appDocsDir = File(context.filesDir, "backups").apply { if (!exists()) mkdirs() }
-                    File(appDocsDir, fileName).also { file ->
-                        FileOutputStream(file).use { it.write(bytes) }
-                    }
-                }
-            } catch (_: Throwable) {
-                val appDocsDir = File(context.filesDir, "backups").apply { if (!exists()) mkdirs() }
-                File(appDocsDir, fileName).also { file ->
-                    FileOutputStream(file).use { it.write(bytes) }
-                }
-            }
-
-            val internalBackupDir = File(context.filesDir, "backups").apply { if (!exists()) mkdirs() }
-            val internalCopy = File(internalBackupDir, fileName)
-            if (internalCopy.absolutePath != targetFile.absolutePath) {
-                FileOutputStream(internalCopy).use { it.write(bytes) }
-            }
-
-            Result.success(
-                ExportResult(
-                    file = if (internalCopy.exists()) internalCopy else targetFile,
-                    filePath = targetFile.absolutePath,
-                    sizeBytes = targetFile.length(),
-                    playlistCount = playlistsWithTracks.size,
-                    presetCount = customPresets.size,
-                    pinCount = audioPins.size,
-                    isEncrypted = false
-                )
-            )
-        } catch (t: Throwable) {
-            Result.failure(t)
-        }
-    }
-
-    /**
-     * Exports encrypted profile backup (.laplayer) using AES-256-GCM + PBKDF2-HMAC-SHA256.
-     */
-    suspend fun exportEncryptedBackup(
-        context: Context,
-        passphrase: String,
-        userProfile: UserProfile,
-        settings: PlayerSettings,
-        customPresets: List<EqualizerPreset>,
-        playlistsWithTracks: List<Pair<Playlist, List<Track>>>,
-        favoriteTrackUris: List<String>,
-        audioPins: List<AudioPin>
-    ): Result<ExportResult> = withContext(Dispatchers.IO) {
-        try {
-            val payloadJson = serializePayloadJson(
-                userProfile = userProfile,
-                settings = settings,
-                customPresets = customPresets,
-                playlistsWithTracks = playlistsWithTracks,
-                favoriteTrackUris = favoriteTrackUris,
-                audioPins = audioPins
-            )
             val encryptedEnvelope = AurionyxCryptoManager.encryptBackupEnvelope(payloadJson, passphrase)
             val bytes = encryptedEnvelope.toByteArray(Charsets.UTF_8)
 
-            val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-            val fileName = "LAPlayer_Backup_$timeStamp.laplayer"
+            val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
+            val fileName = "LAPlayer_Backup_$timeStamp.lapprofile"
 
             val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             val targetFile = try {
@@ -346,9 +279,9 @@ object ProfileBackupManager {
                 "${context.packageName}.provider",
                 file
             )
-            val isLaplayer = file.name.endsWith(".laplayer", ignoreCase = true)
+            val isEncryptedProfile = file.name.endsWith(".lapprofile", ignoreCase = true) || file.name.endsWith(".laplayer", ignoreCase = true)
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = if (isLaplayer) "application/octet-stream" else "application/json"
+                type = if (isEncryptedProfile) "application/octet-stream" else "application/json"
                 putExtra(Intent.EXTRA_STREAM, contentUri)
                 putExtra(Intent.EXTRA_SUBJECT, "LAPlayer Encrypted Backup")
                 putExtra(Intent.EXTRA_TEXT, "LAPlayer encrypted backup (${file.name})")
@@ -365,8 +298,7 @@ object ProfileBackupManager {
     }
 
     /**
-     * Reads and parses an encrypted .laplayer (AES-256-GCM + PBKDF2-HMAC-SHA256)
-     * or legacy .lapprofile JSON file from SAF Uri.
+     * Reads and parses encrypted .lapprofile / legacy .laplayer backups, or legacy plaintext .lapprofile JSON from SAF Uri.
      */
     suspend fun importProfile(
         context: Context,
@@ -374,20 +306,53 @@ object ProfileBackupManager {
         passphrase: String? = null
     ): Result<BackupData> = withContext(Dispatchers.IO) {
         try {
-            val rawText = context.contentResolver.openInputStream(fileUri)?.use { input ->
-                input.bufferedReader(Charsets.UTF_8).readText()
-            } ?: return@withContext Result.failure(IllegalArgumentException("Cannot read backup file"))
-
-            val jsonString = if (AurionyxCryptoManager.isEncryptedBackupEnvelope(rawText)) {
-                if (passphrase.isNullOrEmpty()) {
-                    return@withContext Result.failure(EncryptedPassphraseRequiredException())
+            val rawBytes = context.contentResolver.openInputStream(fileUri)?.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= MAX_BACKUP_FILE_BYTES) { "Backup file is too large" }
+                    output.write(buffer, 0, count)
                 }
+                output.toByteArray()
+            } ?: return@withContext Result.failure(IllegalArgumentException("Cannot read backup file"))
+            val rawText = try {
+                String(rawBytes, Charsets.UTF_8)
+            } finally {
+                rawBytes.fill(0)
+            }
+
+            val encrypted = AurionyxCryptoManager.isEncryptedBackupEnvelope(rawText)
+            if (passphrase.isNullOrBlank()) {
+                return@withContext Result.failure(EncryptedPassphraseRequiredException())
+            }
+            val jsonString = if (encrypted) {
                 AurionyxCryptoManager.decryptBackupEnvelope(rawText, passphrase)
             } else {
                 rawText
             }
+            val backup = parsePayloadJson(jsonString)
 
-            Result.success(parsePayloadJson(jsonString))
+            // Legacy plaintext files are never overwritten. Import creates a separate,
+            // password-protected copy in app-private storage before returning the data.
+            if (!encrypted) {
+                require(passphrase.length >= 12) { "Choose a password of at least 12 characters to protect the migrated backup" }
+                val backupDir = File(context.filesDir, "backups").apply { if (!exists() && !mkdirs()) error("Cannot create backup directory") }
+                val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+                val destination = File(backupDir, "LAPlayer_Migrated_${stamp}_${UUID.randomUUID().toString().take(8)}.lapprofile")
+                val temporary = File(backupDir, "${destination.name}.tmp")
+                val envelope = AurionyxCryptoManager.encryptBackupEnvelope(rawText, passphrase)
+                FileOutputStream(temporary).use { it.write(envelope.toByteArray(Charsets.UTF_8)); it.fd.sync() }
+                if (!temporary.renameTo(destination)) {
+                    temporary.delete()
+                    error("Could not safely save the encrypted migrated backup")
+                }
+            }
+
+            Result.success(backup)
         } catch (t: Throwable) {
             Result.failure(t)
         }
@@ -401,10 +366,10 @@ object ProfileBackupManager {
         val userProfile = if (profileObj != null) {
             UserProfile(
                 displayName = profileObj.optString("displayName", "Aurionyx User"),
-                email = profileObj.optString("email", "cooolget06@gmail.com"),
+                email = profileObj.optString("profileName", profileObj.optString("email", "local-profile")),
                 avatarPreset = profileObj.optString("avatarPreset", "lotus_aurionyx"),
                 avatarUri = if (profileObj.has("avatarUri")) profileObj.optString("avatarUri").takeIf { it.isNotBlank() } else null,
-                isLoggedIn = profileObj.optBoolean("isLoggedIn", false)
+                isLoggedIn = false
             )
         } else UserProfile()
 
@@ -550,7 +515,7 @@ object ProfileBackupManager {
             }
         }
 
-        return BackupData(
+        val backup = BackupData(
             userProfile = userProfile,
             theme = theme,
             uiStyle = uiStyle,
@@ -580,5 +545,39 @@ object ProfileBackupManager {
             favoriteTrackUris = favorites,
             audioPins = audioPins
         )
+        validateBackupData(backup)
+        return backup
+    }
+
+    /**
+     * Validate the entire parsed document before the caller mutates profile, settings,
+     * playlists, favorites, or Audio Pins. Limits also protect restore from hostile JSON.
+     */
+    private fun validateBackupData(backup: BackupData) {
+        require(backup.userProfile.displayName.length <= 120) { "Profile display name is too long" }
+        require(backup.userProfile.email.isNotBlank() && backup.userProfile.email.length <= 254) { "Invalid profile identifier" }
+        require(backup.equalizerGains.size == 10 && backup.equalizerGains.all { it.isFinite() }) { "Invalid equalizer data" }
+        require(backup.volume.isFinite() && backup.speed.isFinite() && backup.pitch.isFinite()) { "Invalid playback settings" }
+        require(backup.preampDb.isFinite() && backup.softwareNoiseReductionLevel.isFinite()) { "Invalid audio processing settings" }
+        require(backup.customMusicFolders.size <= 512 && backup.customMusicFolders.all { it.length <= 4096 }) { "Too many or invalid music folders" }
+        require(backup.customPresets.size <= 256) { "Too many equalizer presets" }
+        backup.customPresets.forEach { preset ->
+            require(preset.name.isNotBlank() && preset.name.length <= 100) { "Invalid equalizer preset name" }
+            require(preset.gains.size == 10 && preset.gains.all { it.isFinite() }) { "Invalid equalizer preset gains" }
+        }
+        require(backup.playlists.size <= 1000) { "Too many playlists" }
+        backup.playlists.forEach { playlist ->
+            require(playlist.name.isNotBlank() && playlist.name.length <= 120) { "Invalid playlist name" }
+            require(playlist.description.length <= 2000 && playlist.smartLimit in 1..10000) { "Invalid playlist metadata" }
+            require(playlist.trackUris.size <= 100000 && playlist.trackUris.all { it.isNotBlank() && it.length <= 4096 }) { "Invalid playlist tracks" }
+        }
+        require(backup.favoriteTrackUris.size <= 100000 && backup.favoriteTrackUris.all { it.isNotBlank() && it.length <= 4096 }) { "Invalid favorites list" }
+        require(backup.audioPins.size <= 100000) { "Too many audio pins" }
+        backup.audioPins.forEach { pin ->
+            require(pin.trackId.isNotBlank() && pin.trackId.length <= 512) { "Invalid audio pin track identifier" }
+            require(pin.timestampMs >= 0L && pin.ldockPage >= 1) { "Invalid audio pin position" }
+            require(pin.label.length <= 200 && pin.note.length <= 4000) { "Audio pin text is too long" }
+            require((pin.ldockDocUri?.length ?: 0) <= 4096 && (pin.ldockDocTitle?.length ?: 0) <= 500) { "Invalid linked document metadata" }
+        }
     }
 }

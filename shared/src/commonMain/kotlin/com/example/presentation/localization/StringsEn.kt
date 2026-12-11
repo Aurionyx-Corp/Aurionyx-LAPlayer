@@ -455,7 +455,7 @@ val stringsEn: AppStrings = object : AppStrings {
     override val authSignInTab = "Sign In"
     override val authRegisterTab = "Register"
     override val authDisplayNameOptional = "Display Name (optional)"
-    override val authEmailAddress = "Email Address"
+    override val authEmailAddress = "Profile name"
     override val authPasswordMin6 = "Password (min 6 chars)"
     override val authTogglePassword = "Toggle password visibility"
     override val authConfirmPassword = "Confirm Password"
@@ -498,12 +498,12 @@ val stringsEn: AppStrings = object : AppStrings {
     override val drawerEditionSubtitle = "Liquid Calm Edition"
 
     // About & Legal
-    override val aboutHeaderSubtitle = "LAPlayer v4.0 | Liquid Calm & AIMP Mobile"
+    override val aboutHeaderSubtitle = "LAPlayer 5 NEXT | Liquid Calm & AIMP Mobile"
     override val aboutDescription = "Next-generation audio & video player with liquid glass design, studio-grade DSP, FFmpeg converter, and local offline privacy."
     override val aboutLocalPrivacyTitle = "Local Offline Privacy"
     override val aboutLocalPrivacyBody = "All your data stays on your device. We do not collect, store, or transmit your personal data, listening history, or media files to any external servers."
     override val aboutGotIt = "Got It"
-    override val aboutFeedbackEmailSubject = "LAPlayer 4.0 Feedback"
+    override val aboutFeedbackEmailSubject = "LAPlayer 5 NEXT Feedback"
     override val aboutFeedbackChooser = "Send Feedback"
     override val aboutFeedbackBtn = "Send Feedback (cooolget06@gmail.com)"
     override val aboutShareAppText = "Check out LAPlayer by Aurionyx - the ultimate liquid glass media player!"
@@ -579,7 +579,7 @@ val stringsEn: AppStrings = object : AppStrings {
           Aurionyx Creative Audio Labs
 
         • Product:
-          LAPlayer 3.0 (Liquid Audio Player)
+          LAPlayer 5 NEXT (Liquid Audio Player)
 
         • Release Year: 2026
         • OS Support: Android 7.0+
@@ -593,7 +593,7 @@ val stringsEn: AppStrings = object : AppStrings {
     override val aimpBookmarks = "Bookmarks"
     override val aimpLiquidGlassMode = "Liquid Glass Mode"
     override val aimpExit = "Exit"
-    override val aimpSettingsTitle = "AIMP Settings // LAPlayer 3.0"
+    override val aimpSettingsTitle = "AIMP Settings // LAPlayer 5 NEXT"
     override val aimpEqPresetFormat = "Preset: %s"
     override val aimpEqPresetsHeader = "Equalizer Presets"
     override val aimpStudioDspHeader = "Studio Effects (DSP)"
@@ -717,7 +717,7 @@ val stringsEn: AppStrings = object : AppStrings {
     override val studioDrcDesc = "Linked-stereo soft-knee compressor (-14 dBFS, 2.2:1) for balanced mastering"
     override val keyboardLayoutSwitchHint = "Layout"
 
-    // --- LAPlayer 4.0: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
+    // --- LAPlayer 5 NEXT: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
     override val speechAndKeyboardSectionTitle = "ALKeyboard, Speech & Translation"
     override val speechAndKeyboardSectionDesc = "Aurionyx Liquid Keyboard (ALKeyboard), on-device Whisper LiteRT voice typing & offline translation"
     override val whisperModelCardTitle = "Offline Whisper Speech Model"

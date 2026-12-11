@@ -1841,15 +1841,23 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun exportProfile(onSuccess: (ExportResult) -> Unit, onError: (String) -> Unit) {
+    fun exportProfile(passphrase: String, onSuccess: (ExportResult) -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                if (!profileRepository.verifyActiveProfilePassword(passphrase)) {
+                    withContext(Dispatchers.Main) {
+                        onError("The password does not match the active local profile. Guest profiles cannot export protected backups.")
+                    }
+                    return@launch
+                }
                 val currentSettings = preferences.settingsFlow.firstOrNull() ?: PlayerSettings()
                 val playlistsWithTracks = repository.getAllPlaylistsWithTracks()
                 val allTracks = repository.getAllTracksDirect()
                 val favoriteUris = allTracks.filter { it.isFavorite }.map { it.uri }
+                val audioPins = audioPinRepository.getAllPinsDirect()
 
-                val result = ProfileBackupManager.exportProfile(
+                val result = ProfileBackupManager.exportEncryptedBackup(
+                    passphrase = passphrase,
                     context = app,
                     userProfile = _uiState.value.userProfile,
                     settings = currentSettings.copy(
@@ -1870,7 +1878,8 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                     ),
                     customPresets = _customPresets.value,
                     playlistsWithTracks = playlistsWithTracks,
-                    favoriteTrackUris = favoriteUris
+                    favoriteTrackUris = favoriteUris,
+                    audioPins = audioPins
                 )
                 withContext(Dispatchers.Main) {
                     result.onSuccess { onSuccess(it) }
@@ -1884,13 +1893,23 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun importProfile(fileUri: Uri, onSuccess: (String) -> Unit, onError: (String) -> Unit) {
+    fun importProfile(fileUri: Uri, passphrase: String, onSuccess: (String) -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            val result = ProfileBackupManager.importProfile(app, fileUri)
+            val result = ProfileBackupManager.importProfile(app, fileUri, passphrase)
             result.onSuccess { backup ->
                 try {
-                    // 1. Profile
-                    updateUserProfile(backup.userProfile)
+                    // 1. Restore profile data without importing authentication state.
+                    // Only the currently active local session may remain authenticated,
+                    // and only when the backup belongs to that same account.
+                    val activeProfileKey = profileRepository.getActiveEmail()
+                    val currentLocalProfile = _uiState.value.userProfile
+                    val restoredProfile = backup.userProfile.copy(
+                        // A portable backup restores profile presentation/data, never account identity.
+                        // Keep the device's current local profile key and authenticated session.
+                        email = activeProfileKey ?: currentLocalProfile.email,
+                        isLoggedIn = currentLocalProfile.isLoggedIn
+                    )
+                    updateUserProfile(restoredProfile)
 
                     // 2. Settings + Engine (marshal engine updates safely onto Main)
                     withContext(Dispatchers.Main) {
@@ -1930,6 +1949,7 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                     // 5. Playlists & Favorites
                     val plData = backup.playlists.map { Pair(it.name, it.trackUris) }
                     repository.restorePlaylistsAndFavorites(plData, backup.favoriteTrackUris)
+                    audioPinRepository.restorePins(backup.audioPins)
 
                     val summary = String.format(s().restoredBackupSummary, backup.playlists.size, backup.customPresets.size)
                     withContext(Dispatchers.Main) {
@@ -2050,10 +2070,10 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun login(email: String, passwordRaw: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
+    fun login(profileName: String, passwordRaw: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val res = profileRepository.login(email, passwordRaw)
+                val res = profileRepository.login(profileName, passwordRaw)
                 res.onSuccess { profile ->
                     _uiState.update {
                         it.copy(
@@ -2084,10 +2104,10 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun register(email: String, passwordRaw: String, displayName: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
+    fun register(profileName: String, passwordRaw: String, displayName: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val res = profileRepository.register(email, passwordRaw, displayName)
+                val res = profileRepository.register(profileName, passwordRaw, displayName)
                 res.onSuccess { profile ->
                     _uiState.update {
                         it.copy(

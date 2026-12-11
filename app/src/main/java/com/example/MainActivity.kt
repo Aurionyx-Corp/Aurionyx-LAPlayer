@@ -248,6 +248,7 @@ class MainActivity : FragmentActivity() {
             var adaptiveColors by remember { mutableStateOf<com.example.presentation.theme.ThemeColors?>(null) }
 
             var exportResult by remember { mutableStateOf<com.example.util.ExportResult?>(null) }
+            var pendingImportPassword by remember { mutableStateOf<String?>(null) }
             val profileImportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
                 contract = object : ActivityResultContracts.OpenDocument() {
                     override fun createIntent(context: android.content.Context, input: Array<String>): Intent {
@@ -261,8 +262,11 @@ class MainActivity : FragmentActivity() {
                 }
             ) { uri ->
                 if (uri != null) {
+                    val importPassword = pendingImportPassword.orEmpty()
+                    pendingImportPassword = null
                     viewModel.importProfile(
                         fileUri = uri,
+                        passphrase = importPassword,
                         onSuccess = { summary ->
                             android.widget.Toast.makeText(activityContext, summary, android.widget.Toast.LENGTH_LONG).show()
                         },
@@ -270,10 +274,13 @@ class MainActivity : FragmentActivity() {
                             android.widget.Toast.makeText(activityContext, "${strings.importFailedPrefix}$err", android.widget.Toast.LENGTH_LONG).show()
                         }
                     )
+                } else {
+                    pendingImportPassword = null
                 }
             }
-            val onExportProfileClicked: () -> Unit = {
+            val onExportProfileClicked: (String) -> Unit = { password ->
                 viewModel.exportProfile(
+                    passphrase = password,
                     onSuccess = { result ->
                         exportResult = result
                     },
@@ -282,10 +289,12 @@ class MainActivity : FragmentActivity() {
                     }
                 )
             }
-            val onImportProfileClicked: () -> Unit = {
+            val onImportProfileClicked: (String) -> Unit = { password ->
                 try {
+                    pendingImportPassword = password
                     profileImportLauncher.launch(arrayOf("*/*"))
                 } catch (_: Exception) {
+                    pendingImportPassword = null
                     android.widget.Toast.makeText(activityContext, strings.failedOpenFilePicker, android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
@@ -343,30 +352,30 @@ class MainActivity : FragmentActivity() {
                                 if (!targetState) {
                                     // Unlocking: lock screen slides up & fades out while main app fades in & scales 0.95f -> 1.0f
                                     val unlockFloatSpring = spring<Float>(
-                                        dampingRatio = 0.85f,
-                                        stiffness = Spring.StiffnessLow
+                                        dampingRatio = 0.92f,
+                                        stiffness = Spring.StiffnessMediumLow
                                     )
                                     val unlockOffsetSpring = spring<IntOffset>(
-                                        dampingRatio = 0.85f,
-                                        stiffness = Spring.StiffnessLow
+                                        dampingRatio = 0.92f,
+                                        stiffness = Spring.StiffnessMediumLow
                                     )
                                     (fadeIn(unlockFloatSpring) + scaleIn(
-                                        initialScale = 0.95f,
+                                        initialScale = 0.985f,
                                         animationSpec = unlockFloatSpring
                                     )) togetherWith (slideOutVertically(
-                                        targetOffsetY = { fullHeight -> -fullHeight / 3 },
+                                        targetOffsetY = { fullHeight -> -fullHeight / 18 },
                                         animationSpec = unlockOffsetSpring
                                     ) + fadeOut(unlockFloatSpring))
                                 } else {
                                     val lockSpec = spring<Float>(
-                                        dampingRatio = 0.8f,
+                                        dampingRatio = 0.92f,
                                         stiffness = Spring.StiffnessMediumLow
                                     )
                                     (fadeIn(lockSpec) + scaleIn(
-                                        initialScale = 0.95f,
+                                        initialScale = 0.985f,
                                         animationSpec = lockSpec
                                     )) togetherWith (fadeOut(lockSpec) + scaleOut(
-                                        targetScale = 1.02f,
+                                        targetScale = 1.015f,
                                         animationSpec = lockSpec
                                     ))
                                 }
@@ -389,9 +398,9 @@ class MainActivity : FragmentActivity() {
                                     strings = strings,
                                     errorMessage = authErrorMessage,
                                     onClearError = { authErrorMessage = null },
-                                    onLogin = { email, pass ->
+                                    onLogin = { profileName, pass ->
                                         viewModel.login(
-                                            email = email,
+                                            profileName = profileName,
                                             passwordRaw = pass,
                                             onSuccess = {
                                                 authErrorMessage = null
@@ -402,9 +411,9 @@ class MainActivity : FragmentActivity() {
                                             }
                                         )
                                     },
-                                    onRegister = { email, pass, name ->
+                                    onRegister = { profileName, pass, name ->
                                         viewModel.register(
-                                            email = email,
+                                            profileName = profileName,
                                             passwordRaw = pass,
                                             displayName = name,
                                             onSuccess = {
@@ -557,21 +566,21 @@ class MainActivity : FragmentActivity() {
                                             }
                                             val forward = tabOrder(targetState) >= tabOrder(initialState)
                                             val slideSpec = spring<IntOffset>(
-                                                dampingRatio = 0.8f,
+                                                dampingRatio = 0.92f,
                                                 stiffness = Spring.StiffnessMediumLow
                                             )
                                             val fadeSpec = spring<Float>(
-                                                dampingRatio = 0.8f,
+                                                dampingRatio = 0.92f,
                                                 stiffness = Spring.StiffnessMediumLow
                                             )
                                             (slideInHorizontally(
                                                 initialOffsetX = { fullWidth ->
-                                                    if (forward) fullWidth / 3 else -fullWidth / 3
+                                                    if (forward) fullWidth / 12 else -fullWidth / 12
                                                 },
                                                 animationSpec = slideSpec
                                             ) + fadeIn(animationSpec = fadeSpec)) togetherWith (slideOutHorizontally(
                                                 targetOffsetX = { fullWidth ->
-                                                    if (forward) -fullWidth / 4 else fullWidth / 4
+                                                    if (forward) -fullWidth / 16 else fullWidth / 16
                                                 },
                                                 animationSpec = slideSpec
                                             ) + fadeOut(animationSpec = fadeSpec))
@@ -783,8 +792,8 @@ class MainActivity : FragmentActivity() {
                                                             ).show()
                                                         }
                                                     },
-                                                    onExportProfile = onExportProfileClicked,
-                                                    onImportProfile = onImportProfileClicked,
+                                                    onExportProfile = { showUserProfileDialog = true },
+                                                    onImportProfile = { showUserProfileDialog = true },
                                                     onOpenProfile = { showUserProfileDialog = true },
                                                     onSoftwareNoiseReductionChange = { viewModel.setSoftwareNoiseReductionLevel(it) },
                                                     onAmbientMaskingChange = { viewModel.setAmbientMaskingEnabled(it) },
@@ -830,26 +839,26 @@ class MainActivity : FragmentActivity() {
                                     AnimatedVisibility(
                                         visible = showMiniPlayer,
                                         enter = slideInVertically(
-                                            initialOffsetY = { it / 2 },
+                                            initialOffsetY = { it / 7 },
                                             animationSpec = spring(
-                                                dampingRatio = 0.8f,
+                                                dampingRatio = 0.92f,
                                                 stiffness = Spring.StiffnessMediumLow
                                             )
                                         ) + fadeIn(
                                             animationSpec = spring(
-                                                dampingRatio = 0.8f,
+                                                dampingRatio = 0.92f,
                                                 stiffness = Spring.StiffnessMediumLow
                                             )
                                         ),
                                         exit = slideOutVertically(
-                                            targetOffsetY = { it / 2 },
+                                            targetOffsetY = { it / 10 },
                                             animationSpec = spring(
-                                                dampingRatio = 0.8f,
+                                                dampingRatio = 0.92f,
                                                 stiffness = Spring.StiffnessMediumLow
                                             )
                                         ) + fadeOut(
                                             animationSpec = spring(
-                                                dampingRatio = 0.8f,
+                                                dampingRatio = 0.92f,
                                                 stiffness = Spring.StiffnessMediumLow
                                             )
                                         )
@@ -1273,19 +1282,104 @@ class MainActivity : FragmentActivity() {
         val action = intent.action
         val data: Uri? = intent.data
 
-        if ((Intent.ACTION_VIEW == action || Intent.ACTION_SEND == action) && data != null) {
-            try {
-                if (data.scheme == "content") {
-                    contentResolver.takePersistableUriPermission(
-                        data,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                }
-            } catch (_: Exception) {}
+        if (action == "com.aurionyx.laplayer.ACTION_PLAY_AT") {
+            val incomingUri = intent.getStringExtra("extra_track_uri")
+                ?.takeIf { it.isNotBlank() }
+                ?.let { runCatching { Uri.parse(it) }.getOrNull() }
+                ?: data
+
+            // Cross-app playback accepts content URIs only. The sender must grant read access.
+            if (incomingUri?.scheme != "content") {
+                Log.w("MainActivity", "Rejected ecosystem handoff without a content URI")
+                return
+            }
+
+            val canReadUri = runCatching {
+                contentResolver.openAssetFileDescriptor(incomingUri, "r")?.use { true } ?: false
+            }.getOrDefault(false)
+            if (!canReadUri) {
+                Log.w("MainActivity", "Rejected ecosystem handoff: URI is not readable")
+                return
+            }
+
+            val title = intent.getStringExtra("extra_track_title")
+                ?.takeIf { it.isNotBlank() }
+                ?: incomingUri.lastPathSegment
+                ?: "Shared audio"
+            val duration = intent.getLongExtra("extra_duration_ms", 0L).coerceAtLeast(0L)
+            val position = intent.getLongExtra("extra_position_ms", 0L).coerceAtLeast(0L)
+            val track = Track(
+                id = "aurionyx_handoff_${System.currentTimeMillis()}",
+                title = title,
+                artist = intent.getStringExtra("extra_artist")?.takeIf { it.isNotBlank() } ?: "LDock",
+                album = "AURIONYX",
+                durationMs = duration,
+                uri = incomingUri.toString()
+            )
+            viewModel.playTrack(track, listOf(track))
+            viewModel.setFullPlayerOpen(true)
+            if (position > 0L) {
+                Handler(Looper.getMainLooper()).postDelayed(
+                    { viewModel.seekTo(position) },
+                    700L
+                )
+            }
+            return
+        }
+
+        if (Intent.ACTION_SEND_MULTIPLE == action) {
+            val sharedUris = runCatching {
+                intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)
+            }.getOrNull().orEmpty()
+                .filter { it.scheme == "content" }
+                .distinct()
+
+            val sharedTracks = sharedUris.mapNotNull { uri ->
+                val readable = runCatching {
+                    contentResolver.openAssetFileDescriptor(uri, "r")?.use { true } ?: false
+                }.getOrDefault(false)
+                val mime = runCatching { contentResolver.getType(uri) }.getOrNull().orEmpty()
+                if (!readable || !mime.startsWith("audio/")) return@mapNotNull null
+                Track(
+                    id = "external_shared_${uri.hashCode()}_${System.currentTimeMillis()}",
+                    title = uri.lastPathSegment ?: viewModel.strings.value.externalAudioFallback,
+                    artist = viewModel.strings.value.localFileLabel,
+                    album = viewModel.strings.value.importedAlbumLabel,
+                    durationMs = 0L,
+                    uri = uri.toString()
+                )
+            }
+            if (sharedTracks.isNotEmpty()) {
+                viewModel.playTrack(sharedTracks.first(), sharedTracks)
+                viewModel.setFullPlayerOpen(true)
+            } else {
+                Log.w("MainActivity", "No readable audio items in shared collection")
+            }
+            return
+        }
+
+        val sharedStreamUri = if (Intent.ACTION_SEND == action) {
+            runCatching { intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) }.getOrNull() ?: data
+        } else {
+            data
+        }
+
+        if ((Intent.ACTION_VIEW == action || Intent.ACTION_SEND == action) && sharedStreamUri != null) {
+            // ACTION_SEND grants temporary access; persistable access is only attempted for VIEW.
+            if (Intent.ACTION_VIEW == action) {
+                try {
+                    if (sharedStreamUri.scheme == "content") {
+                        contentResolver.takePersistableUriPermission(
+                            sharedStreamUri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                } catch (_: Exception) {}
+            }
 
             try {
-                val mime = intent.type ?: contentResolver.getType(data) ?: ""
-                val pathLower = (data.lastPathSegment ?: "").lowercase()
+                val mime = intent.type ?: contentResolver.getType(sharedStreamUri) ?: ""
+                val pathLower = (sharedStreamUri.lastPathSegment ?: "").lowercase()
                 val isVideo = mime.startsWith("video/") ||
                         pathLower.endsWith(".mp4") || pathLower.endsWith(".mkv") ||
                         pathLower.endsWith(".webm") || pathLower.endsWith(".avi") ||
@@ -1295,8 +1389,8 @@ class MainActivity : FragmentActivity() {
                 if (isVideo) {
                     val video = com.example.domain.model.Video(
                         id = "external_video_${System.currentTimeMillis()}",
-                        title = data.lastPathSegment ?: localized.externalVideoFallback,
-                        filePath = data.toString(),
+                        title = sharedStreamUri.lastPathSegment ?: localized.externalVideoFallback,
+                        filePath = sharedStreamUri.toString(),
                         duration = 0L,
                         folderName = localized.externalVideoFallback
                     )
@@ -1304,11 +1398,11 @@ class MainActivity : FragmentActivity() {
                 } else {
                     val track = Track(
                         id = "external_${System.currentTimeMillis()}",
-                        title = data.lastPathSegment ?: localized.externalAudioFallback,
+                        title = sharedStreamUri.lastPathSegment ?: localized.externalAudioFallback,
                         artist = localized.localFileLabel,
                         album = localized.importedAlbumLabel,
                         durationMs = 0L,
-                        uri = data.toString()
+                        uri = sharedStreamUri.toString()
                     )
                     viewModel.playTrack(track, listOf(track))
                     viewModel.setFullPlayerOpen(true)

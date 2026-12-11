@@ -221,8 +221,33 @@ object MelSpectrogramExtractor {
         }
     }
 
-    private fun hzToMel(hz: Double): Double = 2595.0 * log10(1.0 + hz / 700.0)
-    private fun melToHz(mel: Double): Double = 700.0 * (Math.pow(10.0, mel / 2595.0) - 1.0)
+    /**
+     * Librosa-compatible Slaney mel scale used by the official LiteRT Whisper
+     * preprocessing pipeline. Whisper expects Slaney-spaced filters, not HTK mel.
+     */
+    private fun hzToMel(hz: Double): Double {
+        val fSp = 200.0 / 3.0
+        val minLogHz = 1000.0
+        val minLogMel = minLogHz / fSp
+        val logStep = ln(6.4) / 27.0
+        return if (hz < minLogHz) {
+            hz / fSp
+        } else {
+            minLogMel + ln(hz / minLogHz) / logStep
+        }
+    }
+
+    private fun melToHz(mel: Double): Double {
+        val fSp = 200.0 / 3.0
+        val minLogHz = 1000.0
+        val minLogMel = minLogHz / fSp
+        val logStep = ln(6.4) / 27.0
+        return if (mel < minLogMel) {
+            mel * fSp
+        } else {
+            minLogHz * Math.exp(logStep * (mel - minLogMel))
+        }
+    }
 
     private fun buildMelFilterBank(
         nMels: Int,

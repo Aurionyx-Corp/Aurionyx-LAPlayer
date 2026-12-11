@@ -1,6 +1,14 @@
 package com.example.desktop
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,9 +32,6 @@ import androidx.compose.material.icons.filled.Transform
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -43,6 +49,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,14 +79,15 @@ fun main() = application {
         onDispose { controller.shutdown() }
     }
 
-    val windowState = rememberWindowState(width = 1220.dp, height = 800.dp)
+    val windowState = rememberWindowState(width = 1360.dp, height = 860.dp)
     Window(
         onCloseRequest = {
             controller.shutdown()
             exitApplication()
         },
         state = windowState,
-        title = "${SharedBuildInfo.APP_NAME} ${SharedBuildInfo.VERSION_NAME}"
+        title = "${SharedBuildInfo.APP_NAME} ${SharedBuildInfo.VERSION_NAME}",
+        icon = painterResource("laplayer-icon.png")
     ) {
         LAPlayerDesktopApp(controller = controller)
     }
@@ -144,108 +152,117 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                         modifier = Modifier.fillMaxSize()
                     )
 
-                    Row(modifier = Modifier.fillMaxSize()) {
-                        NavigationRail(
-                            containerColor = colors.bottomBarGlass.copy(alpha = 0.72f),
-                            modifier = Modifier.fillMaxHeight().width(84.dp)
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        // Floating Harmony-style navigation dock.
+                        Column(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(88.dp)
+                                .clip(RoundedCornerShape(28.dp))
+                                .background(colors.bottomBarGlass.copy(alpha = 0.76f))
+                                .border(colors.glassBorder.width, colors.glassBorder.brush, RoundedCornerShape(28.dp))
+                                .padding(horizontal = 8.dp, vertical = 14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Spacer(Modifier.weight(0.2f))
-                            NavigationRailItem(
+                            Box(
+                                modifier = Modifier
+                                    .padding(bottom = 12.dp)
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(17.dp))
+                                    .background(colors.primaryGradient),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("LA", color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                            }
+
+                            DesktopNavigationItem(
                                 selected = controller.activeTab == DesktopTab.LIBRARY,
-                                onClick = { controller.activeTab = DesktopTab.LIBRARY },
+                                label = strings.audioTab,
                                 icon = { Icon(Icons.Default.LibraryMusic, contentDescription = strings.audioTab) },
-                                label = { Text(strings.audioTab, fontSize = 11.sp) },
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = colors.primary,
-                                    selectedTextColor = colors.primary,
-                                    unselectedIconColor = colors.textSecondary,
-                                    unselectedTextColor = colors.textSecondary
-                                )
+                                onClick = { controller.activeTab = DesktopTab.LIBRARY }
                             )
-                            NavigationRailItem(
+                            DesktopNavigationItem(
                                 selected = controller.activeTab == DesktopTab.EQUALIZER,
-                                onClick = { controller.activeTab = DesktopTab.EQUALIZER },
+                                label = strings.equalizer,
                                 icon = { Icon(Icons.Default.Equalizer, contentDescription = strings.equalizer) },
-                                label = { Text(strings.equalizer, fontSize = 11.sp) },
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = colors.primary,
-                                    selectedTextColor = colors.primary,
-                                    unselectedIconColor = colors.textSecondary,
-                                    unselectedTextColor = colors.textSecondary
-                                )
+                                onClick = { controller.activeTab = DesktopTab.EQUALIZER }
                             )
-                            NavigationRailItem(
+                            DesktopNavigationItem(
                                 selected = controller.activeTab == DesktopTab.CONVERTER,
-                                onClick = { controller.activeTab = DesktopTab.CONVERTER },
+                                label = strings.convertAudio,
                                 icon = { Icon(Icons.Default.Transform, contentDescription = strings.convertAudio) },
-                                label = { Text(strings.convertAudio, fontSize = 11.sp) },
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = colors.primary,
-                                    selectedTextColor = colors.primary,
-                                    unselectedIconColor = colors.textSecondary,
-                                    unselectedTextColor = colors.textSecondary
-                                )
-                            )
-                            NavigationRailItem(
-                                selected = controller.activeTab == DesktopTab.SETTINGS,
-                                onClick = { controller.activeTab = DesktopTab.SETTINGS },
-                                icon = { Icon(Icons.Default.Settings, contentDescription = strings.settings) },
-                                label = { Text(strings.settings, fontSize = 11.sp) },
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = colors.primary,
-                                    selectedTextColor = colors.primary,
-                                    unselectedIconColor = colors.textSecondary,
-                                    unselectedTextColor = colors.textSecondary
-                                )
+                                onClick = { controller.activeTab = DesktopTab.CONVERTER }
                             )
                             Spacer(Modifier.weight(1f))
+                            DesktopNavigationItem(
+                                selected = controller.activeTab == DesktopTab.SETTINGS,
+                                label = strings.settings,
+                                icon = { Icon(Icons.Default.Settings, contentDescription = strings.settings) },
+                                onClick = { controller.activeTab = DesktopTab.SETTINGS }
+                            )
                         }
 
                         Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                            modifier = Modifier.weight(1f).fillMaxHeight().padding(vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            // Top Status Bar
+                            // Calm, familiar product header rather than a developer-studio banner.
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "${strings.appTitle} Studio",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = colors.textPrimary,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        text = "AURIONYX  •  LIQUID AUDIO  •  ${SharedBuildInfo.VERSION_NAME}",
+                                        color = colors.accentCyan,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp,
+                                        letterSpacing = 1.35.sp
+                                    )
+                                    Text(
+                                        text = strings.appTitle,
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = colors.textPrimary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
 
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    val isStudioVlc = runtimeStatus.activeBackend == EngineBackendType.DESKTOP_VLC_WASAPI
+                                    val isVlcActive = runtimeStatus.activeBackend == EngineBackendType.DESKTOP_VLC_WASAPI
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(RoundedCornerShape(18.dp))
                                             .background(
-                                                if (isStudioVlc) colors.accentCyan.copy(alpha = 0.18f)
-                                                else Color(0xFFFFB74D).copy(alpha = 0.22f)
+                                                if (isVlcActive) colors.accentCyan.copy(alpha = 0.16f)
+                                                else Color(0xFFFFB74D).copy(alpha = 0.18f)
+                                            )
+                                            .border(
+                                                1.dp,
+                                                if (isVlcActive) colors.accentCyan.copy(alpha = 0.28f)
+                                                else Color(0xFFFFB74D).copy(alpha = 0.28f),
+                                                RoundedCornerShape(18.dp)
                                             )
                                             .clickable { controller.showNativeSetupDialog = true }
-                                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                                            .padding(horizontal = 13.dp, vertical = 9.dp)
                                             .testTag("desktop_native_status_pill")
                                     ) {
                                         Text(
-                                            text = if (isStudioVlc) {
-                                                "${strings.nativeReadyLabel} (WASAPI)"
+                                            text = if (isVlcActive) {
+                                                "${strings.nativeReadyLabel}  •  WASAPI"
                                             } else {
                                                 strings.nativeFallbackActiveBanner
                                             },
-                                            color = if (isStudioVlc) colors.accentCyan else Color(0xFFFFD54F),
+                                            color = if (isVlcActive) colors.accentCyan else Color(0xFFFFD54F),
                                             fontWeight = FontWeight.SemiBold,
-                                            fontSize = 12.sp
+                                            fontSize = 11.sp
                                         )
                                     }
 
@@ -266,7 +283,11 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                                                 keyboardController.dismiss()
                                             }
                                         },
-                                        modifier = Modifier.size(48.dp).testTag("desktop_toggle_keyboard_btn")
+                                        modifier = Modifier
+                                            .size(46.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(colors.surfaceGlass.copy(alpha = 0.7f))
+                                            .testTag("desktop_toggle_keyboard_btn")
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Keyboard,
@@ -277,8 +298,16 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                                 }
                             }
 
-                            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                                when (controller.activeTab) {
+                            AnimatedContent(
+                                targetState = controller.activeTab,
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                transitionSpec = {
+                                    (fadeIn(tween(260)) + slideInHorizontally(tween(260)) { it / 40 }) togetherWith
+                                        (fadeOut(tween(200)) + slideOutHorizontally(tween(200)) { -it / 44 })
+                                },
+                                label = "desktop_tab_transition"
+                            ) { activeTab ->
+                                when (activeTab) {
                                     DesktopTab.LIBRARY -> DesktopLibraryPane(controller, strings)
                                     DesktopTab.EQUALIZER -> DesktopStudioEqPane(controller, strings)
                                     DesktopTab.CONVERTER -> DesktopConverterPane(controller, strings)
@@ -311,5 +340,47 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DesktopNavigationItem(
+    selected: Boolean,
+    label: String,
+    icon: @Composable () -> Unit,
+    onClick: () -> Unit
+) {
+    val colors = LocalLiquidColors.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(19.dp))
+            .background(if (selected) colors.primary.copy(alpha = 0.18f) else Color.Transparent)
+            .border(
+                if (selected) 1.dp else 0.dp,
+                if (selected) colors.accentCyan.copy(alpha = 0.26f) else Color.Transparent,
+                RoundedCornerShape(19.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(vertical = 11.dp, horizontal = 2.dp)
+            .testTag("desktop_nav_${label.lowercase().replace(" ", "_")}"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.material3.LocalContentColor provides
+                    if (selected) colors.accentCyan else colors.textSecondary
+            ) {
+                icon()
+            }
+        }
+        Text(
+            text = label,
+            color = if (selected) colors.accentCyan else colors.textSecondary,
+            fontSize = 9.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1
+        )
     }
 }
