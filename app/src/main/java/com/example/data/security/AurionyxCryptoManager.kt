@@ -12,6 +12,8 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -89,8 +91,12 @@ object AurionyxCryptoManager {
                 Log.w(TAG, "Falling back to Mac PBKDF2WithHmacSHA256: ${t.message}")
             }
         }
+        val encodedPassword = StandardCharsets.UTF_8.newEncoder().encode(CharBuffer.wrap(passphrase))
+        val passwordBytes = ByteArray(encodedPassword.remaining())
+        encodedPassword.get(passwordBytes)
+        if (encodedPassword.hasArray()) encodedPassword.array().fill(0)
         return pbkdf2HmacSha256Fallback(
-            passwordBytes = String(passphrase).toByteArray(Charsets.UTF_8),
+            passwordBytes = passwordBytes,
             salt = salt,
             iterations = iterations,
             keyBytes = keyLengthBits / 8
@@ -277,10 +283,18 @@ object AurionyxCryptoManager {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, keyStoreKey)
             val iv = cipher.iv
-            val ciphertext = cipher.doFinal(jsonPayload.toByteArray(Charsets.UTF_8))
+            val vaultAad = "Aurionyx|profile-vault|2|AES-256-GCM-KEYSTORE".toByteArray(Charsets.UTF_8)
+            cipher.updateAAD(vaultAad)
+            val plaintext = jsonPayload.toByteArray(Charsets.UTF_8)
+            val ciphertext = try {
+                cipher.doFinal(plaintext)
+            } finally {
+                plaintext.fill(0)
+                vaultAad.fill(0)
+            }
 
             val wrapper = JSONObject().apply {
-                put("version", 1)
+                put("version", 2)
                 put("cipher", "AES-256-GCM-KEYSTORE")
                 put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
                 put("payload", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
@@ -306,7 +320,8 @@ object AurionyxCryptoManager {
             val vaultFile = File(context.filesDir, VAULT_FILE_NAME)
             if (!vaultFile.exists()) return@withContext null
             val wrapper = JSONObject(vaultFile.readText(Charsets.UTF_8))
-            require(wrapper.optInt("version", -1) == 1) { "Unsupported vault version" }
+            val version = wrapper.optInt("version", -1)
+            require(version == 1 || version == 2) { "Unsupported vault version" }
             require(wrapper.optString("cipher") == "AES-256-GCM-KEYSTORE") { "Unsupported vault cipher" }
             val iv = Base64.decode(wrapper.getString("iv"), Base64.NO_WRAP)
             val ciphertext = Base64.decode(wrapper.getString("payload"), Base64.NO_WRAP)
@@ -314,7 +329,10 @@ object AurionyxCryptoManager {
             val keyStoreKey = getOrCreateVaultSecretKey(context, createIfMissing = false)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, keyStoreKey, GCMParameterSpec(GCM_TAG_BITS, iv))
+            val vaultAad = if (version == 2) "Aurionyx|profile-vault|2|AES-256-GCM-KEYSTORE".toByteArray(Charsets.UTF_8) else null
+            if (vaultAad != null) cipher.updateAAD(vaultAad)
             val plaintext = cipher.doFinal(ciphertext)
+            vaultAad?.fill(0)
             try {
                 String(plaintext, Charsets.UTF_8)
             } finally {
