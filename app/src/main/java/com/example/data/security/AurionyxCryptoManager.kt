@@ -259,6 +259,9 @@ object AurionyxCryptoManager {
         if (format != BACKUP_FORMAT_MAGIC && format != LEGACY_BACKUP_FORMAT_MAGIC) {
             throw IllegalArgumentException("Unsupported encrypted backup format")
         }
+        if (obj.optString("ecosystem") != "Aurionyx") {
+            throw IllegalArgumentException("Unsupported backup ecosystem")
+        }
         val iterations = obj.optInt("iterations", -1)
         if (iterations !in 100_000..1_000_000) throw IllegalArgumentException("Unsupported PBKDF2 work factor")
         if (obj.optString("kdf") != "PBKDF2WithHmacSHA256" || obj.optString("cipher") != "AES-256-GCM") throw IllegalArgumentException("Unsupported backup cryptography")
