@@ -579,7 +579,7 @@ val stringsPl: AppStrings = object : AppStrings {
           Aurionyx Creative Audio Labs
 
         • Nazwa produktu:
-          LAPlayer 3.0 (Liquid Audio Player)
+          LAPlayer 5 NEXT (Liquid Audio Player)
 
         • Rok wydania: 2026
         • System: Android 7.0+
@@ -593,7 +593,7 @@ val stringsPl: AppStrings = object : AppStrings {
     override val aimpBookmarks = "Zakładki"
     override val aimpLiquidGlassMode = "Tryb Liquid Glass"
     override val aimpExit = "Wyjście"
-    override val aimpSettingsTitle = "Ustawienia AIMP // LAPlayer 3.0"
+    override val aimpSettingsTitle = "Ustawienia AIMP // LAPlayer 5 NEXT"
     override val aimpEqPresetFormat = "Profil: %s"
     override val aimpEqPresetsHeader = "PROFILE KOREKTORA"
     override val aimpStudioDspHeader = "EFEKTY STUDYJNE DSP"
