@@ -142,12 +142,20 @@ object AurionyxCryptoManager {
     fun hashPin(pin: String): PinCredentials {
         val salt = generateSalt(SALT_BYTES)
         val chars = pin.toCharArray()
-        val derived = deriveKeyPbkdf2(chars, salt, PIN_ITERATIONS, KEY_LENGTH_BITS)
-        chars.fill('\u0000')
-        return PinCredentials(
-            hashBase64 = Base64.encodeToString(derived, Base64.NO_WRAP),
-            saltBase64 = Base64.encodeToString(salt, Base64.NO_WRAP)
-        )
+        val derived = try {
+            deriveKeyPbkdf2(chars, salt, PIN_ITERATIONS, KEY_LENGTH_BITS)
+        } finally {
+            chars.fill('\u0000')
+        }
+        return try {
+            PinCredentials(
+                hashBase64 = Base64.encodeToString(derived, Base64.NO_WRAP),
+                saltBase64 = Base64.encodeToString(salt, Base64.NO_WRAP)
+            )
+        } finally {
+            derived.fill(0)
+            salt.fill(0)
+        }
     }
 
     fun verifyPin(pin: String, expectedHashBase64: String, saltBase64: String): Boolean {
@@ -156,9 +164,18 @@ object AurionyxCryptoManager {
             val salt = Base64.decode(saltBase64, Base64.NO_WRAP)
             val expected = Base64.decode(expectedHashBase64, Base64.NO_WRAP)
             val chars = pin.toCharArray()
-            val candidate = deriveKeyPbkdf2(chars, salt, PIN_ITERATIONS, KEY_LENGTH_BITS)
-            chars.fill('\u0000')
-            MessageDigest.isEqual(candidate, expected)
+            val candidate = try {
+                deriveKeyPbkdf2(chars, salt, PIN_ITERATIONS, KEY_LENGTH_BITS)
+            } finally {
+                chars.fill('\u0000')
+            }
+            try {
+                MessageDigest.isEqual(candidate, expected)
+            } finally {
+                candidate.fill(0)
+                expected.fill(0)
+                salt.fill(0)
+            }
         } catch (t: Throwable) {
             Log.w(TAG, "PIN verification error: ${t.message}")
             false
@@ -330,9 +347,12 @@ object AurionyxCryptoManager {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, keyStoreKey, GCMParameterSpec(GCM_TAG_BITS, iv))
             val vaultAad = if (version == 2) "Aurionyx|profile-vault|2|AES-256-GCM-KEYSTORE".toByteArray(Charsets.UTF_8) else null
-            if (vaultAad != null) cipher.updateAAD(vaultAad)
-            val plaintext = cipher.doFinal(ciphertext)
-            vaultAad?.fill(0)
+            val plaintext = try {
+                if (vaultAad != null) cipher.updateAAD(vaultAad)
+                cipher.doFinal(ciphertext)
+            } finally {
+                vaultAad?.fill(0)
+            }
             try {
                 String(plaintext, Charsets.UTF_8)
             } finally {
