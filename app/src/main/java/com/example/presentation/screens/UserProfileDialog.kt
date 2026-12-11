@@ -60,7 +60,6 @@ fun UserProfileDialog(
     val colors = LocalLiquidColors.current
 
     var displayName by remember(userProfile) { mutableStateOf(userProfile.displayName) }
-    var email by remember(userProfile) { mutableStateOf(userProfile.email) }
     var selectedPreset by remember(userProfile) { mutableStateOf(userProfile.avatarPreset) }
     var selectedUri by remember(userProfile) { mutableStateOf(userProfile.avatarUri) }
     var isLoggedIn by remember(userProfile) { mutableStateOf(userProfile.isLoggedIn) }
@@ -347,26 +346,6 @@ fun UserProfileDialog(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // Email
-                        OutlinedTextField(
-                            value = email,
-                            onValueChange = { email = it },
-                            label = { Text(strings.emailLabel, color = colors.textSecondary) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("profile_email_input"),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = colors.primary,
-                                unfocusedBorderColor = colors.textSecondary.copy(alpha = 0.3f),
-                                focusedTextColor = colors.textPrimary,
-                                unfocusedTextColor = colors.textPrimary,
-                                focusedContainerColor = colors.surfaceGlass,
-                                unfocusedContainerColor = colors.surfaceGlass
-                            )
-                        )
-
                         Spacer(modifier = Modifier.height(16.dp))
 
                         // Status switch: Logged in vs Guest
@@ -507,8 +486,7 @@ fun UserProfileDialog(
                                     onSaveProfile(
                                         userProfile.copy(
                                             displayName = strings.defaultGuestName,
-                                            email = "guest@laplayer.app",
-                                            isLoggedIn = false
+                                                    isLoggedIn = false
                                         )
                                     )
                                     Toast.makeText(context, strings.loggedOutToast, Toast.LENGTH_SHORT).show()
@@ -532,7 +510,6 @@ fun UserProfileDialog(
                             onClick = {
                                 val updated = userProfile.copy(
                                     displayName = displayName.ifBlank { strings.defaultUserName },
-                                    email = email.ifBlank { "user@laplayer.app" },
                                     avatarPreset = selectedPreset,
                                     avatarUri = selectedUri,
                                     isLoggedIn = isLoggedIn
@@ -589,7 +566,7 @@ fun UserProfileDialog(
             },
             confirmButton = {
                 TextButton(
-                    enabled = backupPassword.isNotBlank() && ((isExport || backupAction == "import") && backupPassword.length >= 12),
+                    enabled = backupPassword.isNotBlank() && (!isExport || backupPassword.length >= 12),
                     onClick = {
                         val password = backupPassword
                         backupPassword = ""
