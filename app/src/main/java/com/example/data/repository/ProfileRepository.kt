@@ -115,8 +115,8 @@ class ProfileRepository(
         if (cleanProfileName.isBlank() || cleanProfileName.length > 40) {
             return@withContext Result.failure(IllegalArgumentException("Profile name must contain 1–40 characters"))
         }
-        if (passwordRaw.length < 6) {
-            return@withContext Result.failure(IllegalArgumentException("Password must be at least 6 characters"))
+        if (passwordRaw.length < 12) {
+            return@withContext Result.failure(IllegalArgumentException("Password must be at least 12 characters"))
         }
         val existing = profileDao.getUserProfile(cleanProfileName)
         if (existing != null) {
