@@ -511,7 +511,7 @@ object ProfileBackupManager {
             }
         }
 
-        return BackupData(
+        val backup = BackupData(
             userProfile = userProfile,
             theme = theme,
             uiStyle = uiStyle,
@@ -541,5 +541,39 @@ object ProfileBackupManager {
             favoriteTrackUris = favorites,
             audioPins = audioPins
         )
+        validateBackupData(backup)
+        return backup
+    }
+
+    /**
+     * Validate the entire parsed document before the caller mutates profile, settings,
+     * playlists, favorites, or Audio Pins. Limits also protect restore from hostile JSON.
+     */
+    private fun validateBackupData(backup: BackupData) {
+        require(backup.userProfile.displayName.length <= 120) { "Profile display name is too long" }
+        require(backup.userProfile.email.isNotBlank() && backup.userProfile.email.length <= 80) { "Invalid profile identifier" }
+        require(backup.equalizerGains.size == 10 && backup.equalizerGains.all { it.isFinite() }) { "Invalid equalizer data" }
+        require(backup.volume.isFinite() && backup.speed.isFinite() && backup.pitch.isFinite()) { "Invalid playback settings" }
+        require(backup.preampDb.isFinite() && backup.softwareNoiseReductionLevel.isFinite()) { "Invalid audio processing settings" }
+        require(backup.customMusicFolders.size <= 512 && backup.customMusicFolders.all { it.length <= 4096 }) { "Too many or invalid music folders" }
+        require(backup.customPresets.size <= 256) { "Too many equalizer presets" }
+        backup.customPresets.forEach { preset ->
+            require(preset.name.isNotBlank() && preset.name.length <= 100) { "Invalid equalizer preset name" }
+            require(preset.gains.size == 10 && preset.gains.all { it.isFinite() }) { "Invalid equalizer preset gains" }
+        }
+        require(backup.playlists.size <= 1000) { "Too many playlists" }
+        backup.playlists.forEach { playlist ->
+            require(playlist.name.isNotBlank() && playlist.name.length <= 120) { "Invalid playlist name" }
+            require(playlist.description.length <= 2000 && playlist.smartLimit in 1..10000) { "Invalid playlist metadata" }
+            require(playlist.trackUris.size <= 100000 && playlist.trackUris.all { it.isNotBlank() && it.length <= 4096 }) { "Invalid playlist tracks" }
+        }
+        require(backup.favoriteTrackUris.size <= 100000 && backup.favoriteTrackUris.all { it.isNotBlank() && it.length <= 4096 }) { "Invalid favorites list" }
+        require(backup.audioPins.size <= 100000) { "Too many audio pins" }
+        backup.audioPins.forEach { pin ->
+            require(pin.trackId.isNotBlank() && pin.trackId.length <= 512) { "Invalid audio pin track identifier" }
+            require(pin.timestampMs >= 0L && pin.ldockPage >= 1) { "Invalid audio pin position" }
+            require(pin.label.length <= 200 && pin.note.length <= 4000) { "Audio pin text is too long" }
+            require((pin.ldockDocUri?.length ?: 0) <= 4096 && (pin.ldockDocTitle?.length ?: 0) <= 500) { "Invalid linked document metadata" }
+        }
     }
 }
