@@ -90,7 +90,7 @@ object ProfileBackupManager {
         root.put("version", 2)
         root.put("appName", "LAPlayer")
         root.put("ecosystem", "Aurionyx")
-        root.put("appVersion", "3.0")
+        root.put("appVersion", "5.0.0")
         root.put("exportTimestamp", System.currentTimeMillis())
 
         // 1. User Profile
