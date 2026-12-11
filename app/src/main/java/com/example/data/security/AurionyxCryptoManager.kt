@@ -182,8 +182,11 @@ object AurionyxCryptoManager {
         require(plaintext.size <= MAX_BACKUP_CIPHERTEXT_BYTES - GCM_TAG_BITS / 8) { "Backup payload is too large" }
         val salt = generateSalt(SALT_BYTES)
         val chars = passphrase.toCharArray()
-        val key = deriveKeyPbkdf2(chars, salt, PBKDF2_ITERATIONS, KEY_LENGTH_BITS)
-        chars.fill('\u0000')
+        val key = try {
+            deriveKeyPbkdf2(chars, salt, PBKDF2_ITERATIONS, KEY_LENGTH_BITS)
+        } finally {
+            chars.fill('\u0000')
+        }
         return try {
             val (iv, ciphertext) = encryptAesGcm(plaintext, key)
             JSONObject().apply {
@@ -236,8 +239,11 @@ object AurionyxCryptoManager {
         require(ciphertext.size <= MAX_BACKUP_CIPHERTEXT_BYTES) { "Backup file is too large" }
 
         val chars = passphrase.toCharArray()
-        val key = deriveKeyPbkdf2(chars, salt, iterations, KEY_LENGTH_BITS)
-        chars.fill('\u0000')
+        val key = try {
+            deriveKeyPbkdf2(chars, salt, iterations, KEY_LENGTH_BITS)
+        } finally {
+            chars.fill('\u0000')
+        }
         return try {
             val decrypted = decryptAesGcm(ciphertext, iv, key)
             String(decrypted, Charsets.UTF_8)
