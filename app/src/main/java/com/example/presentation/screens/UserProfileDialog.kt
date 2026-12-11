@@ -575,7 +575,7 @@ fun UserProfileDialog(
                         if (isExport) {
                             "Create a strong password of at least 12 characters. You will need this exact password to restore the .lapprofile file."
                         } else {
-                            "Enter the password used when this backup was created. Older encrypted .laplayer files are also supported."
+                            "For encrypted backups, enter the password used when they were created. For an older unencrypted .lapprofile, choose a new password of at least 12 characters; LAPlayer will create a separate encrypted copy and leave the original untouched."
                         }
                     )
                     OutlinedTextField(
@@ -589,7 +589,7 @@ fun UserProfileDialog(
             },
             confirmButton = {
                 TextButton(
-                    enabled = backupPassword.isNotBlank() && (!isExport || backupPassword.length >= 12),
+                    enabled = backupPassword.isNotBlank() && ((isExport || backupAction == "import") && backupPassword.length >= 12),
                     onClick = {
                         val password = backupPassword
                         backupPassword = ""
