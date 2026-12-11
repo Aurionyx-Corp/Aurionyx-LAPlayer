@@ -319,7 +319,11 @@ object ProfileBackupManager {
                 }
                 output.toByteArray()
             } ?: return@withContext Result.failure(IllegalArgumentException("Cannot read backup file"))
-            val rawText = String(rawBytes, Charsets.UTF_8)
+            val rawText = try {
+                String(rawBytes, Charsets.UTF_8)
+            } finally {
+                rawBytes.fill(0)
+            }
 
             val encrypted = AurionyxCryptoManager.isEncryptedBackupEnvelope(rawText)
             if (passphrase.isNullOrBlank()) {
