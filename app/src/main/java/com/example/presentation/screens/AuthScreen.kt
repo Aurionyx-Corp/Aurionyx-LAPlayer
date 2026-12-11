@@ -223,7 +223,7 @@ fun AuthScreen(
                         localValidationErr = null
                         onClearError()
                     },
-                    label = { Text("Profile name") },
+                    label = { Text(strings.authEmailAddress) },
                     leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = liquidColors.primary) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -248,7 +248,7 @@ fun AuthScreen(
                         localValidationErr = null
                         onClearError()
                     },
-                    label = { Text(if (isRegisterMode) "Password (12+ characters)" else strings.authPasswordMin6) },
+                     label = { Text(if (isRegisterMode) "${strings.authPasswordMin6} · 12+" else strings.authPasswordMin6) },
                     leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = liquidColors.primary) },
                     trailingIcon = {
                         IconButton(
