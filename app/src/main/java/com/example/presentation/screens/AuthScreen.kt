@@ -248,7 +248,7 @@ fun AuthScreen(
                         localValidationErr = null
                         onClearError()
                     },
-                    label = { Text(strings.authPasswordMin6) },
+                    label = { Text(if (isRegisterMode) "Password (12+ characters)" else strings.authPasswordMin6) },
                     leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = liquidColors.primary) },
                     trailingIcon = {
                         IconButton(
@@ -317,7 +317,11 @@ fun AuthScreen(
                             localValidationErr = "Enter a profile name of 1–40 characters."
                             return@Button
                         }
-                        if (password.length < 6) {
+                        if (isRegisterMode && password.length < 12) {
+                            localValidationErr = "Use a password with at least 12 characters."
+                            return@Button
+                        }
+                        if (!isRegisterMode && password.length < 6) {
                             localValidationErr = strings.authErrPasswordShort
                             return@Button
                         }
