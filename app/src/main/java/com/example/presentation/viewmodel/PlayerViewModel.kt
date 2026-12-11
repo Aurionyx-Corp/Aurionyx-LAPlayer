@@ -1901,10 +1901,13 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                     // 1. Restore profile data without importing authentication state.
                     // Only the currently active local session may remain authenticated,
                     // and only when the backup belongs to that same account.
-                    val activeEmail = profileRepository.getActiveEmail()
+                    val activeProfileKey = profileRepository.getActiveEmail()
+                    val currentLocalProfile = _uiState.value.userProfile
                     val restoredProfile = backup.userProfile.copy(
-                        isLoggedIn = !activeEmail.isNullOrBlank() &&
-                            activeEmail.equals(backup.userProfile.email, ignoreCase = true)
+                        // A portable backup restores profile presentation/data, never account identity.
+                        // Keep the device's current local profile key and authenticated session.
+                        email = activeProfileKey ?: currentLocalProfile.email,
+                        isLoggedIn = currentLocalProfile.isLoggedIn
                     )
                     updateUserProfile(restoredProfile)
 
