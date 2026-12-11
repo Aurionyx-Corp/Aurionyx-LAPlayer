@@ -555,7 +555,7 @@ object ProfileBackupManager {
      */
     private fun validateBackupData(backup: BackupData) {
         require(backup.userProfile.displayName.length <= 120) { "Profile display name is too long" }
-        require(backup.userProfile.email.isNotBlank() && backup.userProfile.email.length <= 80) { "Invalid profile identifier" }
+        require(backup.userProfile.email.isNotBlank() && backup.userProfile.email.length <= 254) { "Invalid profile identifier" }
         require(backup.equalizerGains.size == 10 && backup.equalizerGains.all { it.isFinite() }) { "Invalid equalizer data" }
         require(backup.volume.isFinite() && backup.speed.isFinite() && backup.pitch.isFinite()) { "Invalid playback settings" }
         require(backup.preampDb.isFinite() && backup.softwareNoiseReductionLevel.isFinite()) { "Invalid audio processing settings" }
