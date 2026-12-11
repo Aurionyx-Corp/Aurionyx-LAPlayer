@@ -98,7 +98,7 @@ object ProfileBackupManager {
         // 1. User Profile
         val profileObj = JSONObject().apply {
             put("displayName", userProfile.displayName)
-            put("email", userProfile.email)
+            put("profileName", userProfile.email)
             put("avatarPreset", userProfile.avatarPreset)
             if (userProfile.avatarUri != null) {
                 put("avatarUri", userProfile.avatarUri)
@@ -362,7 +362,7 @@ object ProfileBackupManager {
         val userProfile = if (profileObj != null) {
             UserProfile(
                 displayName = profileObj.optString("displayName", "Aurionyx User"),
-                email = profileObj.optString("email", "cooolget06@gmail.com"),
+                email = profileObj.optString("profileName", profileObj.optString("email", "local-profile")),
                 avatarPreset = profileObj.optString("avatarPreset", "lotus_aurionyx"),
                 avatarUri = if (profileObj.has("avatarUri")) profileObj.optString("avatarUri").takeIf { it.isNotBlank() } else null,
                 isLoggedIn = false
