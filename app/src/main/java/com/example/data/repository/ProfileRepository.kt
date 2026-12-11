@@ -140,8 +140,8 @@ class ProfileRepository(
 
     suspend fun login(profileName: String, passwordRaw: String): Result<UserProfile> = withContext(Dispatchers.IO) {
         val cleanProfileName = profileName.trim().lowercase()
-        if (cleanProfileName.isBlank() || cleanProfileName.length > 40) {
-            return@withContext Result.failure(IllegalArgumentException("Invalid profile name"))
+        if (cleanProfileName.isBlank() || cleanProfileName.length > 254) {
+            return@withContext Result.failure(IllegalArgumentException("Invalid profile identifier"))
         }
         val existing = profileDao.getUserProfile(cleanProfileName)
             ?: return@withContext Result.failure(IllegalArgumentException("Profile not found"))
