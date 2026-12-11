@@ -1854,6 +1854,7 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                 val playlistsWithTracks = repository.getAllPlaylistsWithTracks()
                 val allTracks = repository.getAllTracksDirect()
                 val favoriteUris = allTracks.filter { it.isFavorite }.map { it.uri }
+                val audioPins = audioPinRepository.getAllPinsDirect()
 
                 val result = ProfileBackupManager.exportEncryptedBackup(
                     passphrase = passphrase,
@@ -1877,7 +1878,8 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                     ),
                     customPresets = _customPresets.value,
                     playlistsWithTracks = playlistsWithTracks,
-                    favoriteTrackUris = favoriteUris
+                    favoriteTrackUris = favoriteUris,
+                    audioPins = audioPins
                 )
                 withContext(Dispatchers.Main) {
                     result.onSuccess { onSuccess(it) }
