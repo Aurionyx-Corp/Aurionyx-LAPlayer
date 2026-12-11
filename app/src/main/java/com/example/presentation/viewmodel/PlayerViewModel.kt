@@ -2058,10 +2058,10 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun login(email: String, passwordRaw: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
+    fun login(profileName: String, passwordRaw: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val res = profileRepository.login(email, passwordRaw)
+                val res = profileRepository.login(profileName, passwordRaw)
                 res.onSuccess { profile ->
                     _uiState.update {
                         it.copy(
@@ -2092,10 +2092,10 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun register(email: String, passwordRaw: String, displayName: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
+    fun register(profileName: String, passwordRaw: String, displayName: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val res = profileRepository.register(email, passwordRaw, displayName)
+                val res = profileRepository.register(profileName, passwordRaw, displayName)
                 res.onSuccess { profile ->
                     _uiState.update {
                         it.copy(
