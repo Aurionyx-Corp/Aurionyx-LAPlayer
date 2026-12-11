@@ -579,7 +579,7 @@ val stringsZh: AppStrings = object : AppStrings {
           Aurionyx Creative Audio Labs
 
         • 产品名称：
-          LAPlayer 3.0 (Liquid Audio Player)
+          LAPlayer 5 NEXT (Liquid Audio Player)
 
         • 发布年份：2026
         • 系统要求：Android 7.0+
@@ -593,7 +593,7 @@ val stringsZh: AppStrings = object : AppStrings {
     override val aimpBookmarks = "书签"
     override val aimpLiquidGlassMode = "流光玻璃模式"
     override val aimpExit = "退出"
-    override val aimpSettingsTitle = "AIMP 设置 // LAPlayer 3.0"
+    override val aimpSettingsTitle = "AIMP 设置 // LAPlayer 5 NEXT"
     override val aimpEqPresetFormat = "当前预设: %s"
     override val aimpEqPresetsHeader = "均衡器预设"
     override val aimpStudioDspHeader = "录音室 DSP 音效"
