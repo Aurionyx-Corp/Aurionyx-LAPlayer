@@ -15,7 +15,7 @@ Status: partially implemented in the active LAPlayer 5 NEXT draft PR. Remaining 
 - Every newly exported `.lapprofile` is encrypted. Plain JSON export is forbidden.
 - The encrypted envelope is versioned and contains only the format/KDF/cipher identifiers, random salt, random nonce, and ciphertext/authentication tag. Profile names, track names, settings, timestamps, and other user data remain inside ciphertext.
 - Current implementation uses PBKDF2-HMAC-SHA256 with 600,000 iterations for new derivations and AES-256-GCM. Older encrypted envelopes with their recorded work factor remain readable only within a bounded accepted range. Argon2id remains a future option only after selecting and auditing one compatible Android/Windows implementation; do not claim Argon2id is active.
-- Encrypt with AES-256-GCM, a fresh random salt and nonce for every export. Envelope identifiers and cryptographic parameters are strictly checked before decryption; metadata AAD and a format-version upgrade remain follow-up hardening.
+- Encrypt with AES-256-GCM, a fresh random salt and nonce for every export. Envelope identifiers and cryptographic parameters are strictly checked before decryption; V2 format metadata is authenticated as GCM associated data; V1 remains supported for compatibility.
 - Decryption and authentication must complete before JSON parsing or any restore mutation.
 - Wrong password, malformed envelope, unsupported version, and modified ciphertext fail closed. Restore must not partially apply data.
 
