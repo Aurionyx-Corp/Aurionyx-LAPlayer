@@ -159,6 +159,17 @@ class ProfileRepository(
         Result.success(mapEntityToDomain(authenticatedEntity))
     }
 
+    suspend fun verifyActiveProfilePassword(password: String): Boolean = withContext(Dispatchers.IO) {
+        val activeKey = getActiveEmail()?.trim()?.lowercase().orEmpty()
+        if (activeKey.isBlank() || activeKey == "guest@laplayer.local") return@withContext false
+        val existing = profileDao.getUserProfile(activeKey) ?: return@withContext false
+        val upgradedHash = verifyPasswordAndUpgrade(password, existing.passwordHash) ?: return@withContext false
+        if (upgradedHash != existing.passwordHash) {
+            profileDao.insertOrUpdateProfile(existing.copy(passwordHash = upgradedHash))
+        }
+        true
+    }
+
     suspend fun logout() = withContext(Dispatchers.IO) {
         setActiveEmail(null)
     }
