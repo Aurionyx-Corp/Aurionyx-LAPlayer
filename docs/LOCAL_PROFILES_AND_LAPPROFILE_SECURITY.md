@@ -11,10 +11,10 @@ Status: implementation requirement for the active LAPlayer 5 NEXT work. This doc
 
 ## Portable file contract
 
-- The only new portable profile extension is `.lapprofile`.
+- The intended new portable profile extension is `.lapprofile`. The current application still contains a legacy plaintext export path; it must be removed before this contract can be marked implemented.
 - Every newly exported `.lapprofile` is encrypted. Plain JSON export is forbidden.
 - The encrypted envelope is versioned and contains only the format/KDF/cipher identifiers, random salt, random nonce, and ciphertext/authentication tag. Profile names, track names, settings, timestamps, and other user data remain inside ciphertext.
-- Use a password-based memory-hard KDF (Argon2id) where a maintained, audited implementation is compatible with Android and Windows. If dependency/runtime constraints prevent this, use PBKDF2-HMAC-SHA256 with a reviewed, appropriately high work factor and document the compatibility trade-off. Never silently downgrade.
+- Current implementation uses PBKDF2-HMAC-SHA256 with 600,000 iterations for new derivations and AES-256-GCM. Older encrypted envelopes with their recorded work factor remain readable only within a bounded accepted range. Argon2id remains a future option only after selecting and auditing one compatible Android/Windows implementation; do not claim Argon2id is active.
 - Encrypt with AES-256-GCM, a fresh random salt and nonce for every export, and authenticated format metadata.
 - Decryption and authentication must complete before JSON parsing or any restore mutation.
 - Wrong password, malformed envelope, unsupported version, and modified ciphertext fail closed. Restore must not partially apply data.
@@ -30,7 +30,7 @@ Status: implementation requirement for the active LAPlayer 5 NEXT work. This doc
 ## Local storage
 
 - Portable encryption and at-rest encryption are separate concerns.
-- Android local vault snapshots use Android Keystore-backed AES-GCM and must not be written as plaintext fallback files.
+- Android local vault snapshots use Android Keystore-backed AES-GCM and must not be written as plaintext fallback files. If Android Keystore is unavailable, vault writes now fail closed rather than deriving a key from a hard-coded application seed.
 - If secure local encryption fails, report the failure; do not silently claim that the backup is encrypted.
 - Windows/local desktop storage must use an appropriate OS-protected key store or require the profile password. Never reuse a hard-coded device seed as a security key.
 
