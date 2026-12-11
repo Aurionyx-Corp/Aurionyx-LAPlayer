@@ -51,6 +51,9 @@ object AurionyxCryptoManager {
 
     private val secureRandom by lazy { SecureRandom() }
 
+    private fun backupEnvelopeAad(format: String, iterations: Int): ByteArray =
+        "$format|Aurionyx|PBKDF2WithHmacSHA256|$iterations|AES-256-GCM".toByteArray(Charsets.UTF_8)
+
     data class PinCredentials(
         val hashBase64: String,
         val saltBase64: String
@@ -192,7 +195,7 @@ object AurionyxCryptoManager {
             chars.fill('\u0000')
         }
         return try {
-            val aad = BACKUP_FORMAT_MAGIC.toByteArray(Charsets.UTF_8)
+            val aad = backupEnvelopeAad(BACKUP_FORMAT_MAGIC, PBKDF2_ITERATIONS)
             val (iv, ciphertext) = encryptAesGcm(plaintext, key, aad)
             JSONObject().apply {
                 put("format", BACKUP_FORMAT_MAGIC)
@@ -251,7 +254,7 @@ object AurionyxCryptoManager {
             chars.fill('\u0000')
         }
         return try {
-            val aad = if (format == BACKUP_FORMAT_MAGIC) format.toByteArray(Charsets.UTF_8) else null
+            val aad = if (format == BACKUP_FORMAT_MAGIC) backupEnvelopeAad(format, iterations) else null
             val decrypted = decryptAesGcm(ciphertext, iv, key, aad)
             try {
                 String(decrypted, Charsets.UTF_8)
