@@ -30,7 +30,7 @@ Status: partially implemented in the active LAPlayer 5 NEXT draft PR. Remaining 
 ## Local storage
 
 - Portable encryption and at-rest encryption are separate concerns.
-- Android local vault snapshots use Android Keystore-backed AES-GCM and must not be written as plaintext fallback files. If Android Keystore is unavailable, vault writes now fail closed rather than deriving a key from a hard-coded application seed.
+- Android local vault snapshots use Android Keystore-backed AES-GCM. New vault V2 snapshots authenticate their version/cipher metadata as GCM associated data; legacy V1 snapshots remain readable. If Android Keystore is unavailable, vault writes fail closed rather than deriving a key from a hard-coded application seed.
 - If secure local encryption fails, report the failure; do not silently claim that the backup is encrypted.
 - Windows/local desktop storage must use an appropriate OS-protected key store or require the profile password. Never reuse a hard-coded device seed as a security key.
 
