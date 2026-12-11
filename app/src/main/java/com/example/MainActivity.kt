@@ -274,6 +274,8 @@ class MainActivity : FragmentActivity() {
                             android.widget.Toast.makeText(activityContext, "${strings.importFailedPrefix}$err", android.widget.Toast.LENGTH_LONG).show()
                         }
                     )
+                } else {
+                    pendingImportPassword = null
                 }
             }
             val onExportProfileClicked: (String) -> Unit = { password ->
@@ -292,6 +294,7 @@ class MainActivity : FragmentActivity() {
                     pendingImportPassword = password
                     profileImportLauncher.launch(arrayOf("*/*"))
                 } catch (_: Exception) {
+                    pendingImportPassword = null
                     android.widget.Toast.makeText(activityContext, strings.failedOpenFilePicker, android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
