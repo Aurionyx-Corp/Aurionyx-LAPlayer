@@ -26,11 +26,11 @@ private const val TAG = "AurionyxCryptoManager"
 
 /**
  * Unified Aurionyx Ecosystem Cryptography Manager (aligned with LDock security architecture):
- * - PBKDF2-HMAC-SHA256 key derivation (120,000 iterations, 256-bit key, API 24+ compatible)
+ * - PBKDF2-HMAC-SHA256 key derivation (600,000 iterations for new exports, 256-bit key, API 24+ compatible)
  * - AES-256-GCM authenticated encryption (12-byte IV, 128-bit GCM auth tag)
  * - Constant-time PIN hash verification
  * - Encrypted local security vault (aurionyx_vault.enc) backed by AndroidKeyStore
- * - Encrypted .laplayer backup envelope serialization/deserialization
+ * - Encrypted portable profile backup envelope serialization/deserialization
  */
 object AurionyxCryptoManager {
 
