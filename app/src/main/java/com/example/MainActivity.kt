@@ -248,6 +248,7 @@ class MainActivity : FragmentActivity() {
             var adaptiveColors by remember { mutableStateOf<com.example.presentation.theme.ThemeColors?>(null) }
 
             var exportResult by remember { mutableStateOf<com.example.util.ExportResult?>(null) }
+            var pendingImportPassword by remember { mutableStateOf<String?>(null) }
             val profileImportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
                 contract = object : ActivityResultContracts.OpenDocument() {
                     override fun createIntent(context: android.content.Context, input: Array<String>): Intent {
@@ -261,8 +262,11 @@ class MainActivity : FragmentActivity() {
                 }
             ) { uri ->
                 if (uri != null) {
+                    val importPassword = pendingImportPassword.orEmpty()
+                    pendingImportPassword = null
                     viewModel.importProfile(
                         fileUri = uri,
+                        passphrase = importPassword,
                         onSuccess = { summary ->
                             android.widget.Toast.makeText(activityContext, summary, android.widget.Toast.LENGTH_LONG).show()
                         },
@@ -272,8 +276,9 @@ class MainActivity : FragmentActivity() {
                     )
                 }
             }
-            val onExportProfileClicked: () -> Unit = {
+            val onExportProfileClicked: (String) -> Unit = { password ->
                 viewModel.exportProfile(
+                    passphrase = password,
                     onSuccess = { result ->
                         exportResult = result
                     },
@@ -282,8 +287,9 @@ class MainActivity : FragmentActivity() {
                     }
                 )
             }
-            val onImportProfileClicked: () -> Unit = {
+            val onImportProfileClicked: (String) -> Unit = { password ->
                 try {
+                    pendingImportPassword = password
                     profileImportLauncher.launch(arrayOf("*/*"))
                 } catch (_: Exception) {
                     android.widget.Toast.makeText(activityContext, strings.failedOpenFilePicker, android.widget.Toast.LENGTH_SHORT).show()
