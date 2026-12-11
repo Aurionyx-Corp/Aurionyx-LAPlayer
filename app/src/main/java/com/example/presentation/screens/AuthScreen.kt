@@ -313,8 +313,8 @@ fun AuthScreen(
                     onClick = {
                         focusManager.clearFocus()
                         val cleanProfileName = profileName.trim()
-                        if (cleanProfileName.isEmpty() || cleanProfileName.length > 40) {
-                            localValidationErr = "Enter a profile name of 1–40 characters."
+                        if (cleanProfileName.isEmpty() || (isRegisterMode && cleanProfileName.length > 40) || (!isRegisterMode && cleanProfileName.length > 254)) {
+                            localValidationErr = if (isRegisterMode) "Enter a profile name of 1–40 characters." else "Enter a valid local profile identifier."
                             return@Button
                         }
                         if (isRegisterMode && password.length < 12) {
