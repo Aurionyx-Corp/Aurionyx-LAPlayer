@@ -208,7 +208,8 @@ object AurionyxCryptoManager {
         if (!trimmed.startsWith("{")) return false
         return try {
             val obj = JSONObject(trimmed)
-            obj.optString("format") == BACKUP_FORMAT_MAGIC
+            obj.optString("format") == BACKUP_FORMAT_MAGIC ||
+                obj.has("salt") || obj.has("iv") || obj.has("ciphertext") || obj.has("kdf") || obj.has("cipher")
         } catch (_: Throwable) {
             false
         }
