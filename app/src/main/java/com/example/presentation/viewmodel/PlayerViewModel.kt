@@ -1844,6 +1844,12 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
     fun exportProfile(passphrase: String, onSuccess: (ExportResult) -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                if (!profileRepository.verifyActiveProfilePassword(passphrase)) {
+                    withContext(Dispatchers.Main) {
+                        onError("The password does not match the active local profile. Guest profiles cannot export protected backups.")
+                    }
+                    return@launch
+                }
                 val currentSettings = preferences.settingsFlow.firstOrNull() ?: PlayerSettings()
                 val playlistsWithTracks = repository.getAllPlaylistsWithTracks()
                 val allTracks = repository.getAllTracksDirect()
