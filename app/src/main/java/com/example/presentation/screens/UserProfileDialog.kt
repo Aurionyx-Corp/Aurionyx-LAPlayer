@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -52,8 +53,8 @@ fun UserProfileDialog(
     strings: AppStrings,
     onSaveProfile: (UserProfile) -> Unit,
     onDismiss: () -> Unit,
-    onExportProfile: (() -> Unit)? = null,
-    onImportProfile: (() -> Unit)? = null
+    onExportProfile: ((String) -> Unit)? = null,
+    onImportProfile: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val colors = LocalLiquidColors.current
@@ -63,6 +64,9 @@ fun UserProfileDialog(
     var selectedPreset by remember(userProfile) { mutableStateOf(userProfile.avatarPreset) }
     var selectedUri by remember(userProfile) { mutableStateOf(userProfile.avatarUri) }
     var isLoggedIn by remember(userProfile) { mutableStateOf(userProfile.isLoggedIn) }
+    var showBackupPasswordDialog by remember { mutableStateOf(false) }
+    var backupPassword by remember { mutableStateOf("") }
+    var backupAction by remember { mutableStateOf("export") }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -454,7 +458,7 @@ fun UserProfileDialog(
                                 ) {
                                     if (onExportProfile != null) {
                                         OutlinedButton(
-                                            onClick = onExportProfile,
+                                            onClick = { backupAction = "export"; backupPassword = ""; showBackupPasswordDialog = true },
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .height(48.dp)
@@ -470,7 +474,7 @@ fun UserProfileDialog(
                                     }
                                     if (onImportProfile != null) {
                                         OutlinedButton(
-                                            onClick = onImportProfile,
+                                            onClick = { backupAction = "import"; backupPassword = ""; showBackupPasswordDialog = true },
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .height(48.dp)
@@ -555,5 +559,56 @@ fun UserProfileDialog(
                 }
             }
         }
+    }
+
+    if (showBackupPasswordDialog) {
+        val isExport = backupAction == "export"
+        AlertDialog(
+            onDismissRequest = {
+                showBackupPasswordDialog = false
+                backupPassword = ""
+            },
+            title = { Text(if (isExport) "Protect backup" else "Unlock backup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (isExport) {
+                            "Create a strong password of at least 12 characters. You will need this exact password to restore the .lapprofile file."
+                        } else {
+                            "Enter the password used when this backup was created. Older encrypted .laplayer files are also supported."
+                        }
+                    )
+                    OutlinedTextField(
+                        value = backupPassword,
+                        onValueChange = { backupPassword = it },
+                        label = { Text("Backup password") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = backupPassword.isNotBlank() && (!isExport || backupPassword.length >= 12),
+                    onClick = {
+                        val password = backupPassword
+                        backupPassword = ""
+                        showBackupPasswordDialog = false
+                        if (isExport) onExportProfile?.invoke(password)
+                        else onImportProfile?.invoke(password)
+                    }
+                ) {
+                    Text(if (isExport) "Create encrypted backup" else "Continue")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showBackupPasswordDialog = false
+                    backupPassword = ""
+                }) {
+                    Text(strings.closeLabel)
+                }
+            }
+        )
     }
 }
