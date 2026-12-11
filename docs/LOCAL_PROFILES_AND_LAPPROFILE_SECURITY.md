@@ -5,7 +5,7 @@ Status: partially implemented in the active LAPlayer 5 NEXT draft PR. Remaining 
 ## Product behavior
 
 - A profile is a local identity, not an online account. The user chooses a profile name; the sign-in and profile-editing UI no longer requests an email address. New profile passwords require at least 12 characters.
-- The profile password protects access to the local profile and derives the key used for portable profile exports.
+- The profile password protects access to the local profile and is re-entered to derive the key used for portable profile exports. New exports verify it against the active local profile before encrypting; guest profiles cannot export protected backups.
 - No password, derived key, or recoverable password equivalent is stored or logged.
 - The app must clearly explain that a forgotten password cannot be recovered by AURIONYX.
 
