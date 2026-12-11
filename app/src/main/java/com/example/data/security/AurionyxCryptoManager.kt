@@ -34,7 +34,7 @@ private const val TAG = "AurionyxCryptoManager"
  */
 object AurionyxCryptoManager {
 
-    const val PBKDF2_ITERATIONS = 120_000
+    const val PBKDF2_ITERATIONS = 600_000
     const val PIN_ITERATIONS = 100_000
     const val KEY_LENGTH_BITS = 256
     const val SALT_BYTES = 16
@@ -218,7 +218,9 @@ object AurionyxCryptoManager {
         if (obj.optString("format") != BACKUP_FORMAT_MAGIC) {
             throw IllegalArgumentException("Unsupported encrypted backup format")
         }
-        val iterations = obj.optInt("iterations", PBKDF2_ITERATIONS).coerceIn(10_000, 500_000)
+        val iterations = obj.optInt("iterations", -1)
+        if (iterations !in 100_000..1_000_000) throw IllegalArgumentException("Unsupported PBKDF2 work factor")
+        if (obj.optString("kdf") != "PBKDF2WithHmacSHA256" || obj.optString("cipher") != "AES-256-GCM") throw IllegalArgumentException("Unsupported backup cryptography")
         val salt = Base64.decode(obj.getString("salt"), Base64.NO_WRAP)
         val iv = Base64.decode(obj.getString("iv"), Base64.NO_WRAP)
         val ciphertext = Base64.decode(obj.getString("ciphertext"), Base64.NO_WRAP)
@@ -256,7 +258,8 @@ object AurionyxCryptoManager {
             }
             vaultFile.writeText(wrapper.toString(), Charsets.UTF_8)
         } catch (t: Throwable) {
-            Log.w(TAG, "Vault encryption skipped cleanly: ${t.message}")
+            Log.e(TAG, "Encrypted vault write failed; no plaintext fallback will be created", t)
+            throw IllegalStateException("Secure local vault is unavailable", t)
         }
     }
 
@@ -278,36 +281,24 @@ object AurionyxCryptoManager {
     }
 
     private fun getOrCreateVaultSecretKey(context: Context): SecretKey {
-        try {
-            val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-            val existing = keyStore.getKey(VAULT_KEY_ALIAS, null) as? SecretKey
-            if (existing != null) return existing
+        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        val existing = keyStore.getKey(VAULT_KEY_ALIAS, null) as? SecretKey
+        if (existing != null) return existing
 
-            val keyGenerator = javax.crypto.KeyGenerator.getInstance(
-                KeyProperties.KEY_ALGORITHM_AES,
-                KEYSTORE_PROVIDER
-            )
-            val spec = KeyGenParameterSpec.Builder(
-                VAULT_KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(KEY_LENGTH_BITS)
-                .setRandomizedEncryptionRequired(true)
-                .build()
-            keyGenerator.init(spec)
-            return keyGenerator.generateKey()
-        } catch (t: Throwable) {
-            Log.w(TAG, "AndroidKeyStore unavailable, using PBKDF2-derived device vault key: ${t.message}")
-            val fallbackSalt = ("aurionyx_${context.packageName}_vault_v1").toByteArray(Charsets.UTF_8)
-            val derived = deriveKeyPbkdf2(
-                passphrase = "aurionyx_device_vault_seed_v1".toCharArray(),
-                salt = fallbackSalt,
-                iterations = 10_000,
-                keyLengthBits = KEY_LENGTH_BITS
-            )
-            return SecretKeySpec(derived, "AES")
-        }
+        val keyGenerator = javax.crypto.KeyGenerator.getInstance(
+            KeyProperties.KEY_ALGORITHM_AES,
+            KEYSTORE_PROVIDER
+        )
+        val spec = KeyGenParameterSpec.Builder(
+            VAULT_KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        )
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(KEY_LENGTH_BITS)
+            .setRandomizedEncryptionRequired(true)
+            .build()
+        keyGenerator.init(spec)
+        return keyGenerator.generateKey()
     }
 }
