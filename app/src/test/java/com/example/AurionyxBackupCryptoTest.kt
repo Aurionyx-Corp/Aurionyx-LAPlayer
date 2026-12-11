@@ -1,6 +1,5 @@
 package com.example
 
-import androidx.test.core.app.ApplicationProvider
 import com.example.data.security.AurionyxCryptoManager
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -52,7 +51,8 @@ class AurionyxBackupCryptoTest {
 
         val tamperedCiphertext = JSONObject(envelope)
         val ciphertext = tamperedCiphertext.getString("ciphertext")
-        tamperedCiphertext.put("ciphertext", ciphertext.dropLast(2) + "AA")
+        val replacement = if (ciphertext.first() == 65.toChar()) 66.toChar() else 65.toChar()
+        tamperedCiphertext.put("ciphertext", replacement + ciphertext.drop(1))
         assertFailsToDecrypt(tamperedCiphertext.toString())
 
         val tamperedIterations = JSONObject(envelope)
