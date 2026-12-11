@@ -74,7 +74,7 @@ class AurionyxBackupCryptoTest {
                 AurionyxCryptoManager.KEY_LENGTH_BITS
             )
         } finally {
-            chars.fill('\\u0000')
+            chars.fill('\u0000')
         }
         val encrypted = try {
             val (iv, ciphertext) = AurionyxCryptoManager.encryptAesGcm(
