@@ -398,9 +398,9 @@ class MainActivity : FragmentActivity() {
                                     strings = strings,
                                     errorMessage = authErrorMessage,
                                     onClearError = { authErrorMessage = null },
-                                    onLogin = { email, pass ->
+                                    onLogin = { profileName, pass ->
                                         viewModel.login(
-                                            email = email,
+                                            profileName = profileName,
                                             passwordRaw = pass,
                                             onSuccess = {
                                                 authErrorMessage = null
@@ -411,9 +411,9 @@ class MainActivity : FragmentActivity() {
                                             }
                                         )
                                     },
-                                    onRegister = { email, pass, name ->
+                                    onRegister = { profileName, pass, name ->
                                         viewModel.register(
-                                            email = email,
+                                            profileName = profileName,
                                             passwordRaw = pass,
                                             displayName = name,
                                             onSuccess = {
@@ -792,8 +792,8 @@ class MainActivity : FragmentActivity() {
                                                             ).show()
                                                         }
                                                     },
-                                                    onExportProfile = onExportProfileClicked,
-                                                    onImportProfile = onImportProfileClicked,
+                                                    onExportProfile = { showUserProfileDialog = true },
+                                                    onImportProfile = { showUserProfileDialog = true },
                                                     onOpenProfile = { showUserProfileDialog = true },
                                                     onSoftwareNoiseReductionChange = { viewModel.setSoftwareNoiseReductionLevel(it) },
                                                     onAmbientMaskingChange = { viewModel.setAmbientMaskingEnabled(it) },
