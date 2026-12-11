@@ -107,26 +107,26 @@ class ProfileRepository(
     }
 
     suspend fun register(
-        email: String,
+        profileName: String,
         passwordRaw: String,
         displayName: String = ""
     ): Result<UserProfile> = withContext(Dispatchers.IO) {
-        val cleanEmail = email.trim().lowercase()
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
-            return@withContext Result.failure(IllegalArgumentException("Invalid email format"))
+        val cleanProfileName = profileName.trim().lowercase()
+        if (cleanProfileName.isBlank() || cleanProfileName.length > 40) {
+            return@withContext Result.failure(IllegalArgumentException("Profile name must contain 1–40 characters"))
         }
         if (passwordRaw.length < 6) {
             return@withContext Result.failure(IllegalArgumentException("Password must be at least 6 characters"))
         }
-        val existing = profileDao.getUserProfile(cleanEmail)
+        val existing = profileDao.getUserProfile(cleanProfileName)
         if (existing != null) {
-            return@withContext Result.failure(IllegalStateException("Profile with this email already exists"))
+            return@withContext Result.failure(IllegalStateException("A profile with this name already exists"))
         }
 
         val hash = hashPassword(passwordRaw)
-        val name = displayName.ifBlank { cleanEmail.substringBefore("@") }
+        val name = displayName.ifBlank { profileName.trim() }
         val entity = UserProfileEntity(
-            email = cleanEmail,
+            email = cleanProfileName,
             passwordHash = hash,
             displayName = name,
             theme = "aqua_glass",
@@ -134,13 +134,16 @@ class ProfileRepository(
             createdAt = System.currentTimeMillis()
         )
         profileDao.insertOrUpdateProfile(entity)
-        setActiveEmail(cleanEmail)
+        setActiveEmail(cleanProfileName)
         Result.success(mapEntityToDomain(entity))
     }
 
-    suspend fun login(email: String, passwordRaw: String): Result<UserProfile> = withContext(Dispatchers.IO) {
-        val cleanEmail = email.trim().lowercase()
-        val existing = profileDao.getUserProfile(cleanEmail)
+    suspend fun login(profileName: String, passwordRaw: String): Result<UserProfile> = withContext(Dispatchers.IO) {
+        val cleanProfileName = profileName.trim().lowercase()
+        if (cleanProfileName.isBlank() || cleanProfileName.length > 40) {
+            return@withContext Result.failure(IllegalArgumentException("Invalid profile name"))
+        }
+        val existing = profileDao.getUserProfile(cleanProfileName)
             ?: return@withContext Result.failure(IllegalArgumentException("Profile not found"))
 
         val upgradedHash = verifyPasswordAndUpgrade(passwordRaw, existing.passwordHash)
@@ -152,7 +155,7 @@ class ProfileRepository(
             existing
         }
 
-        setActiveEmail(cleanEmail)
+        setActiveEmail(cleanProfileName)
         Result.success(mapEntityToDomain(authenticatedEntity))
     }
 
