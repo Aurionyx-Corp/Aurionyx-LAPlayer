@@ -1,5 +1,6 @@
 package com.example
 
+import android.util.Base64
 import com.example.data.security.AurionyxCryptoManager
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -58,6 +59,41 @@ class AurionyxBackupCryptoTest {
         val tamperedIterations = JSONObject(envelope)
         tamperedIterations.put("iterations", original.getInt("iterations") + 1)
         assertFailsToDecrypt(tamperedIterations.toString())
+    }
+
+
+    @Test
+    fun legacyV1EncryptedBackupRemainsReadable() {
+        val payload = """{"legacy":"supported"}"""
+        val password = "legacy-backup-password-2026"
+        val salt = AurionyxCryptoManager.generateSalt(AurionyxCryptoManager.SALT_BYTES)
+        val chars = password.toCharArray()
+        val key = try {
+            AurionyxCryptoManager.deriveKeyPbkdf2(
+                chars, salt, AurionyxCryptoManager.PBKDF2_ITERATIONS,
+                AurionyxCryptoManager.KEY_LENGTH_BITS
+            )
+        } finally {
+            chars.fill('\\u0000')
+        }
+        val encrypted = try {
+            val (iv, ciphertext) = AurionyxCryptoManager.encryptAesGcm(
+                payload.toByteArray(Charsets.UTF_8), key
+            )
+            JSONObject().apply {
+                put("format", "AURIONYX_LAPLAYER_ENCRYPTED_V1")
+                put("ecosystem", "Aurionyx")
+                put("kdf", "PBKDF2WithHmacSHA256")
+                put("iterations", AurionyxCryptoManager.PBKDF2_ITERATIONS)
+                put("cipher", "AES-256-GCM")
+                put("salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+                put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+                put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+            }.toString()
+        } finally {
+            key.fill(0)
+        }
+        assertEquals(payload, AurionyxCryptoManager.decryptBackupEnvelope(encrypted, password))
     }
 
     @Test
