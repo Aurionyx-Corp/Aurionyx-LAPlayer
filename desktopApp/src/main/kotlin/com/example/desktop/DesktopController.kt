@@ -20,6 +20,7 @@ import com.example.domain.model.AudioExportFormat
 import com.example.domain.model.EqualizerPreset
 import com.example.domain.model.Track
 import com.example.domain.runtime.NativeRuntimeStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -118,6 +119,8 @@ class DesktopController {
                         }
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 // Keep the last successfully loaded library visible if a folder becomes
                 // unavailable or a scan fails; do not leave the UI in a permanent loading state.
