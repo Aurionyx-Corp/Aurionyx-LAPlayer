@@ -76,6 +76,14 @@ jobs:
           ./gradlew :app:dependencies --configuration releaseRuntimeClasspath \
             > "$RUNNER_TEMP/android-release-runtime-dependencies.txt"
 
+      - name: Upload Android dependency inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAPlayer-Android-release-dependency-inventory
+          path: ${{ runner.temp }}/android-release-runtime-dependencies.txt
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Verify upload certificate alias and print public fingerprint
         if: github.event_name != 'pull_request'
         shell: bash
@@ -114,14 +122,6 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Upload Android dependency inventory
-        uses: actions/upload-artifact@v4
-        with:
-          name: LAPlayer-Android-release-dependency-inventory
-          path: ${{ runner.temp }}/android-release-runtime-dependencies.txt
-          if-no-files-found: error
-          retention-days: 90
 
       - name: Remove temporary signing keystore
         if: always()
