@@ -63,7 +63,7 @@ class DesktopPreferencesStore(
             customVlcDir = props.getProperty("custom_vlc_dir")?.takeIf { it.isNotBlank() },
             customFfmpegPath = props.getProperty("custom_ffmpeg_path")?.takeIf { it.isNotBlank() },
             libraryFolders = folders,
-            theme = AppTheme.fromId(props.getProperty("theme_id", AppTheme.WATER_ON_SAND.id)),
+            theme = AppTheme.fromId(props.getProperty("theme_id", AppTheme.DEEP_OCEAN.id)),
             language = AppLanguage.fromCode(props.getProperty("language_code", AppLanguage.ENGLISH.code)),
             equalizerPresetName = props.getProperty("eq_preset", "Flat").ifBlank { "Flat" },
             equalizerGains10 = gains,
