@@ -148,7 +148,6 @@ val stringsBg: AppStrings = object : AppStrings {
     override val conversionFailed = "Грешка при конвертирането: "
     override val storageFullWarning = "Няма достатъчно свободно място в устройството"
     override val autoSubtitles = "Автоматични субтитри"
-    override val generateAutoSubtitles = "Генериране на автоматични субтитри"
     override val generatingSubtitles = "Разпознаване на реч и субтитри..."
     override val subtitlesGenerated = "Субтитрите са успешно създадени"
     override val subtitlesFailed = "Грешка при генериране на субтитри"
@@ -498,12 +497,12 @@ val stringsBg: AppStrings = object : AppStrings {
     override val drawerEditionSubtitle = "Издание Liquid Calm"
 
     // --- About & Legal ---
-    override val aboutHeaderSubtitle = "LAPlayer v4.0 | Издание Liquid Glass и AIMP Classic"
+    override val aboutHeaderSubtitle = "LAPlayer 5 NEXT | Liquid Audio Player"
     override val aboutDescription = "Аудио и видео плейър от ново поколение с естетика Liquid Glass, студиен DSP, FFmpeg конвертор и пълна локална поверителност."
     override val aboutLocalPrivacyTitle = "Локална поверителност"
     override val aboutLocalPrivacyBody = "Всички ваши данни остават на устройството ви. Никога не събираме, съхраняваме или предаваме вашия профил, история на слушане или медийни файлове към външни сървъри."
     override val aboutGotIt = "Разбрах"
-    override val aboutFeedbackEmailSubject = "Обратна връзка за LAPlayer 4.0"
+    override val aboutFeedbackEmailSubject = "Обратна връзка за LAPlayer 5 NEXT"
     override val aboutFeedbackChooser = "Изпращане на отзив"
     override val aboutFeedbackBtn = "Изпрати отзив (cooolget06@gmail.com)"
     override val aboutShareAppText = "Опитайте LAPlayer от Aurionyx — плейър с дизайн Liquid Glass и професионален звук!"
@@ -717,7 +716,7 @@ val stringsBg: AppStrings = object : AppStrings {
     override val studioDrcDesc = "Стерео компресор с меко коляно (-14 dBFS, 2.2:1) за балансиран звук"
     override val keyboardLayoutSwitchHint = "Подредба"
 
-    // --- LAPlayer 4.0: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
+    // --- LAPlayer 5 NEXT: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
     override val speechAndKeyboardSectionTitle = "ALKeyboard, реч и превод"
     override val speechAndKeyboardSectionDesc = "Aurionyx Liquid Keyboard (ALKeyboard), гласово въвеждане с Whisper LiteRT и офлайн превод"
     override val whisperModelCardTitle = "Офлайн речев модел Whisper"

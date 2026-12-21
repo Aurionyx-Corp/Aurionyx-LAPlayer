@@ -133,7 +133,7 @@ fun UnifiedMediaTopBar(
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "4.0",
+                                    text = "5 NEXT",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = LocalLiquidMonoFontFamily.current,
                                         fontFeatureSettings = "tnum",

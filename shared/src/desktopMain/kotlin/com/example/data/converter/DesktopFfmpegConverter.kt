@@ -60,7 +60,7 @@ class DesktopFfmpegConverter(
 
         var outFile = File(outDir, "$safeTitle.${targetFormat.extension}")
         var suffix = 1
-        while (outFile.exists() && outFile.absolutePath.equals(sourceFile.absolutePath, ignoreCase = true)) {
+        while (outFile.exists() || outFile.absolutePath.equals(sourceFile.absolutePath, ignoreCase = true)) {
             outFile = File(outDir, "${safeTitle}_$suffix.${targetFormat.extension}")
             suffix++
         }

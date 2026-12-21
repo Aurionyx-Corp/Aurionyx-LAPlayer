@@ -33,7 +33,7 @@ object FfmpegArgumentBuilder {
     ): Array<String> {
         val safeBitrate = bitrateKbps.coerceIn(96, 320)
         val args = mutableListOf(
-            "-y",
+            "-n",
             "-i", inputPath,
             "-vn"
         )

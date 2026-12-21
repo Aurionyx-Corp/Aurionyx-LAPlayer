@@ -1,6 +1,7 @@
 package com.example.data.preferences
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.delay
 import java.io.IOException
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "liquid_player_prefs")
@@ -177,8 +180,18 @@ class PlayerPreferences(private val context: Context) {
     }
 
     val settingsFlow: Flow<PlayerSettings> = context.dataStore.data
+        .retryWhen { exception, attempt ->
+            if (exception is IOException && attempt < 3) {
+                Log.w("PlayerPreferences", "Retrying settings read after I/O failure (${attempt + 1}/3)", exception)
+                delay(250L * (attempt + 1))
+                true
+            } else {
+                false
+            }
+        }
         .catch { exception ->
-            emit(emptyPreferences())
+            Log.e("PlayerPreferences", "Unable to read settings from DataStore", exception)
+            throw exception
         }
         .map { prefs ->
             val eqGainsStr = prefs[PreferencesKeys.EQ_GAINS] ?: ""

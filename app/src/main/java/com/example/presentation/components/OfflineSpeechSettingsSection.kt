@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * Shared HarmonyOS 7 frosted-glass Settings cards for LAPlayer 4.0:
+ * Shared HarmonyOS 7 frosted-glass Settings cards for LAPlayer 5 NEXT:
  * 1) System IME Setup Wizard
  * 2) Offline Whisper .tflite Model Download / Local Import
  * 3) ML Kit Offline Translation Packs + 24ms Typewriter Toggle

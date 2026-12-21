@@ -82,13 +82,16 @@ class AudioScanner(val context: Context) {
 
                     // Attempt retriever if duration is 0
                     if (duration <= 0 && path.isNotEmpty()) {
+                        val mmr = MediaMetadataRetriever()
                         try {
-                            val mmr = MediaMetadataRetriever()
                             mmr.setDataSource(path)
                             val dStr = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                             duration = dStr?.toLongOrNull() ?: 0L
-                            mmr.release()
-                        } catch (_: Exception) {}
+                        } catch (_: Exception) {
+                            // Keep the indexed duration when metadata extraction is unavailable.
+                        } finally {
+                            runCatching { mmr.release() }
+                        }
                     }
 
                     if (duration >= 1000 || duration == 0L) { // accept tracks without blocking unindexed durations

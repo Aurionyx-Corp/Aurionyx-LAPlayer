@@ -9,9 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -39,10 +37,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.consume
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.CameraCutoutPosition
@@ -71,13 +71,13 @@ fun DynamicDropOverlay(
     isPlaying: Boolean,
     cameraPosition: CameraCutoutPosition,
     adaptiveColor: Color? = null,
+    volume: Float = 0.85f,
     onTogglePlayPause: () -> Unit,
     onPlayNext: () -> Unit,
     onPlayPrevious: () -> Unit,
+    onVolumeDelta: (Float) -> Float = { (volume + it).coerceIn(0f, 1f) },
     onOpenFullPlayer: () -> Unit,
     onExpandedChanged: (Boolean) -> Unit = {},
-    onDragDelta: ((Float) -> Unit)? = null,
-    onDragRelease: (() -> Unit)? = null,
     strings: AppStrings? = null,
     modifier: Modifier = Modifier
 ) {
@@ -85,7 +85,11 @@ fun DynamicDropOverlay(
 
     val colors = LocalLiquidColors.current
     val coroutineScope = rememberCoroutineScope()
+    val density = LocalDensity.current.density
     var isExpanded by remember { mutableStateOf(false) }
+    var displayedVolume by remember(volume) { mutableFloatStateOf(volume.coerceIn(0f, 1f)) }
+    var isVolumeHudVisible by remember { mutableStateOf(false) }
+    var volumeHudTick by remember { mutableIntStateOf(0) }
 
     // Auto-collapse after 5 seconds of inactivity when expanded
     LaunchedEffect(isExpanded) {
@@ -123,7 +127,6 @@ fun DynamicDropOverlay(
     )
 
     // Titanium liquid metal drag stretch, squash & center-snap physics
-    val dragOffsetX = remember { Animatable(0f) }
     val mercuryStretchX = remember { Animatable(1f) }
     val mercurySquashY = remember { Animatable(1f) }
     val mercuryTiltDeg = remember { Animatable(0f) }
@@ -146,25 +149,14 @@ fun DynamicDropOverlay(
         }
     }
 
-    // Draggable gesture state with area-preserving liquid metal squash/stretch
-    val draggableState = rememberDraggableState { delta ->
-        if (onDragDelta != null) {
-            onDragDelta.invoke(delta)
-        } else {
-            coroutineScope.launch {
-                dragOffsetX.snapTo((dragOffsetX.value + delta).coerceIn(-220f, 220f))
-            }
-        }
-        val normSpeed = (abs(delta) / 14f).coerceIn(0f, 0.36f)
-        val stretchX = 1f + normSpeed
-        val squashY = 1f / sqrt(stretchX)
-        val tiltTarget = (delta * 0.55f).coerceIn(-12f, 12f)
-        val sheenTarget = (delta / 24f).coerceIn(-1f, 1f)
-        coroutineScope.launch {
-            mercuryStretchX.snapTo(stretchX)
-            mercurySquashY.snapTo(squashY)
-            mercuryTiltDeg.snapTo(tiltTarget)
-            mercurySheenShift.snapTo(sheenTarget)
+    LaunchedEffect(volume) {
+        if (!isVolumeHudVisible) displayedVolume = volume.coerceIn(0f, 1f)
+    }
+
+    LaunchedEffect(volumeHudTick) {
+        if (isVolumeHudVisible) {
+            delay(1000L)
+            isVolumeHudVisible = false
         }
     }
 
@@ -203,9 +195,7 @@ fun DynamicDropOverlay(
     val mutedAdaptiveTint = adaptiveColor?.let { lerp(titaniumMid, it, 0.24f) } ?: titaniumLight
 
     Box(
-        modifier = modifier
-            .wrapContentSize()
-            .offset { IntOffset(dragOffsetX.value.roundToInt(), 0) },
+        modifier = modifier.wrapContentSize(),
         contentAlignment = Alignment.TopCenter
     ) {
         // Falling micro-droplets Canvas - kept constantly in layout to eliminate layout re-measurement jitter
@@ -293,60 +283,89 @@ fun DynamicDropOverlay(
                 .clip(RoundedCornerShape(animatedRadius))
                 .then(
                     if (!isExpanded) {
-                        Modifier.draggable(
-                            state = draggableState,
-                            orientation = Orientation.Horizontal,
-                            enabled = !isExpanded,
-                            onDragStopped = {
-                                onDragRelease?.invoke()
-                                coroutineScope.launch {
-                                    if (onDragDelta == null) {
+                        Modifier.pointerInput(isExpanded, density) {
+                            var totalX = 0f
+                            var totalY = 0f
+                            var gestureAxis = 0
+                            val swipeThresholdPx = 16f * density
+
+                            detectDragGestures(
+                                onDragStart = {
+                                    totalX = 0f
+                                    totalY = 0f
+                                    gestureAxis = 0
+                                },
+                                onDragEnd = {
+                                    when {
+                                        gestureAxis == 1 && totalX >= swipeThresholdPx -> onPlayPrevious()
+                                        gestureAxis == 1 && totalX <= -swipeThresholdPx -> onPlayNext()
+                                    }
+                                    coroutineScope.launch {
                                         launch {
-                                            dragOffsetX.animateTo(
-                                                targetValue = 0f,
-                                                animationSpec = spring(
-                                                    dampingRatio = 0.65f,
-                                                    stiffness = Spring.StiffnessMediumLow
-                                                )
+                                            mercuryStretchX.animateTo(
+                                                1f,
+                                                spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
+                                            )
+                                        }
+                                        launch {
+                                            mercurySquashY.animateTo(
+                                                1f,
+                                                spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
+                                            )
+                                        }
+                                        launch {
+                                            mercuryTiltDeg.animateTo(
+                                                0f,
+                                                spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
+                                            )
+                                        }
+                                        launch {
+                                            mercurySheenShift.animateTo(
+                                                0f,
+                                                spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
                                             )
                                         }
                                     }
-                                    // Impact squash when snapping back to top center, then elastic rebound
-                                    launch {
-                                        mercuryStretchX.animateTo(
-                                            1.18f,
-                                            spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
-                                        )
-                                        mercuryStretchX.animateTo(
-                                            1f,
-                                            spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
-                                        )
+                                },
+                                onDragCancel = {
+                                    coroutineScope.launch {
+                                        mercuryStretchX.animateTo(1f)
+                                        mercurySquashY.animateTo(1f)
+                                        mercuryTiltDeg.animateTo(0f)
+                                        mercurySheenShift.animateTo(0f)
                                     }
-                                    launch {
-                                        mercurySquashY.animateTo(
-                                            0.84f,
-                                            spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
-                                        )
-                                        mercurySquashY.animateTo(
-                                            1f,
-                                            spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
-                                        )
+                                }
+                            ) { change, dragAmount ->
+                                change.consume()
+                                totalX += dragAmount.x
+                                totalY += dragAmount.y
+
+                                if (gestureAxis == 0 && maxOf(abs(totalX), abs(totalY)) >= swipeThresholdPx / 2f) {
+                                    gestureAxis = if (abs(totalX) > abs(totalY)) 1 else 2
+                                }
+
+                                if (gestureAxis == 2) {
+                                    val volumeDelta = (-dragAmount.y / density * 0.0035f)
+                                    if (volumeDelta != 0f) {
+                                        displayedVolume = onVolumeDelta(volumeDelta).coerceIn(0f, 1f)
+                                        isVolumeHudVisible = true
+                                        volumeHudTick += 1
                                     }
-                                    launch {
-                                        mercuryTiltDeg.animateTo(
-                                            0f,
-                                            spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
-                                        )
+                                    val squash = if (dragAmount.y < 0f) 0.92f else 1.08f
+                                    coroutineScope.launch {
+                                        mercurySquashY.snapTo(squash)
                                     }
-                                    launch {
-                                        mercurySheenShift.animateTo(
-                                            0f,
-                                            spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
-                                        )
+                                } else if (gestureAxis == 1) {
+                                    val stretchX = 1f + (abs(dragAmount.x) / 14f).coerceIn(0f, 0.36f)
+                                    coroutineScope.launch {
+                                        mercuryStretchX.snapTo(stretchX)
+                                        mercurySquashY.snapTo(1f / sqrt(stretchX))
+                                        mercuryTiltDeg.snapTo((dragAmount.x * 0.55f).coerceIn(-12f, 12f))
+                                        mercurySheenShift.snapTo((dragAmount.x / 24f).coerceIn(-1f, 1f))
                                     }
                                 }
                             }
-                        )
+                        }
                     } else Modifier
                 )
                 .clickable(
@@ -565,6 +584,27 @@ fun DynamicDropOverlay(
                             )
                         }
                     }
+                }
+
+                AnimatedVisibility(
+                    visible = isVolumeHudVisible && !isExpanded,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .offset(y = animatedHeight + 4.dp)
+                ) {
+                    Text(
+                        text = "${(displayedVolume * 100).roundToInt()}%",
+                        color = titaniumHighlight,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xDD10141D))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                            .testTag("dynamic_drop_volume_hud")
+                    )
                 }
             }
         }

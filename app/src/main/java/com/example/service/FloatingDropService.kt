@@ -366,9 +366,14 @@ class FloatingDropService : Service() {
                             isPlaying = isPlayingState,
                             cameraPosition = currentSettings.cameraPosition,
                             adaptiveColor = adaptiveColorState,
+                            volume = engine.volume,
                             onTogglePlayPause = { engine.togglePlayPause() },
                             onPlayNext = { engine.playerWrapper.seekToNext() },
                             onPlayPrevious = { engine.playerWrapper.seekToPrevious() },
+                            onVolumeDelta = { delta ->
+                                engine.setVolume(engine.volume + delta)
+                                engine.volume
+                            },
                             strings = strings,
                             onOpenFullPlayer = {
                                 val intent = Intent(this@FloatingDropService, MainActivity::class.java).apply {
@@ -379,46 +384,6 @@ class FloatingDropService : Service() {
                             onExpandedChanged = { expanded ->
                                 isExpandedState = expanded
                                 applyWindowPosition(expanded)
-                            },
-                            onDragDelta = { delta ->
-                                val currentWm = windowManager ?: return@DynamicDropOverlay
-                                val v = composeView ?: return@DynamicDropOverlay
-                                if (!isExpandedState) {
-                                    val currentScreenWidth = resources.displayMetrics.widthPixels
-                                    val currentW = windowLayoutParams.width
-                                    val minX = dpToPx(8)
-                                    val maxX = currentScreenWidth - currentW - dpToPx(8)
-                                    windowLayoutParams.x = (windowLayoutParams.x + delta.toInt()).coerceIn(minX, maxX)
-                                    try {
-                                        currentWm.updateViewLayout(v, windowLayoutParams)
-                                    } catch (_: Exception) {}
-                                }
-                            },
-                            onDragRelease = {
-                                val currentWm = windowManager ?: return@DynamicDropOverlay
-                                val v = composeView ?: return@DynamicDropOverlay
-                                if (!isExpandedState) {
-                                    val currentScreenWidth = resources.displayMetrics.widthPixels
-                                    val currentW = windowLayoutParams.width
-                                    val centerX = getAnchorX(CameraCutoutPosition.CENTER, currentW, currentScreenWidth)
-                                    val currentX = windowLayoutParams.x
-
-                                    serviceScope.launch {
-                                        val animX = Animatable(currentX.toFloat())
-                                        animX.animateTo(
-                                            targetValue = centerX.toFloat(),
-                                            animationSpec = spring(
-                                                dampingRatio = 0.65f,
-                                                stiffness = Spring.StiffnessMediumLow
-                                            )
-                                        ) {
-                                            windowLayoutParams.x = value.toInt()
-                                            try {
-                                                currentWm.updateViewLayout(v, windowLayoutParams)
-                                            } catch (_: Exception) {}
-                                        }
-                                        preferences.updateCameraCutoutPosition(CameraCutoutPosition.CENTER)
-                                    }
                                 }
                             }
                         )

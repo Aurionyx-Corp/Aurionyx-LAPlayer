@@ -150,7 +150,6 @@ interface AppStrings {
     val conversionFailed: String
     val storageFullWarning: String
     val autoSubtitles: String
-    val generateAutoSubtitles: String
     val generatingSubtitles: String
     val subtitlesGenerated: String
     val subtitlesFailed: String
@@ -663,7 +662,7 @@ interface AppStrings {
     val studioDrcDesc: String
     val keyboardLayoutSwitchHint: String
 
-    // --- LAPlayer 4.0: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
+    // --- LAPlayer 5 NEXT: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
     val speechAndKeyboardSectionTitle: String get() = "ALKeyboard, Speech & Translation"
     val speechAndKeyboardSectionDesc: String get() = "Aurionyx Liquid Keyboard (ALKeyboard), on-device Whisper LiteRT voice typing & offline translation"
     val whisperModelCardTitle: String get() = "Offline Whisper Speech Model"

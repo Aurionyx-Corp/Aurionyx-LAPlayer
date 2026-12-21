@@ -25,7 +25,6 @@ import com.example.data.stt.WhisperModelNotInstalledException
 import com.example.data.stt.WhisperNoSpeechDetectedException
 import com.example.data.stt.WhisperStage
 import com.example.data.stt.WhisperSttEngine
-import com.example.data.subtitles.AutoSubtitleEngine
 import com.example.data.subtitles.SubtitleCue
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.Video
@@ -508,40 +507,6 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         handler.post(progressTicker!!)
     }
 
-    fun generateAutoSubtitles(language: AppLanguage) {
-        val video = _uiState.value.currentVideo ?: return
-        subtitleJob?.cancel()
-        subtitleJob = viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    isGeneratingSubtitles = true,
-                    subtitleGenerationProgress = 0f,
-                    targetSubtitleLanguage = language
-                )
-            }
-            try {
-                val durationSnapshot = _uiState.value.durationMs
-                val cues = withContext(Dispatchers.IO) {
-                    AutoSubtitleEngine.generateSubtitles(
-                        video = video,
-                        durationMs = durationSnapshot
-                    ) { progress ->
-                        _uiState.update { it.copy(subtitleGenerationProgress = progress) }
-                    }
-                }
-                _uiState.update {
-                    it.copy(
-                        subtitleCues = cues,
-                        isAutoSubtitlesEnabled = true,
-                        isGeneratingSubtitles = false
-                    )
-                }
-            } catch (_: Exception) {
-                _uiState.update { it.copy(isGeneratingSubtitles = false) }
-            }
-        }
-    }
-
     fun generateWhisperSubtitles(
         language: AppLanguage,
         autoTranslate: Boolean = _uiState.value.isAutoTranslateSubtitles
@@ -550,8 +515,22 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         subtitleJob?.cancel()
         subtitleJob = viewModelScope.launch {
             val app = getApplication<Application>()
-            val settings = withContext(Dispatchers.IO) {
-                PlayerPreferences(app).settingsFlow.firstOrNull()
+            val settings = try {
+                withContext(Dispatchers.IO) {
+                    PlayerPreferences(app).settingsFlow.firstOrNull()
+                }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                val strings = LocalizedStrings.get(language)
+                _uiState.update {
+                    it.copy(
+                        isGeneratingSubtitles = false,
+                        subtitleGenerationProgress = 0f,
+                        subtitleStageMessage = "",
+                        subtitleErrorMessage = e.localizedMessage ?: strings.subtitlesFailed
+                    )
+                }
+                return@launch
             }
             val appLang = settings?.language ?: language
             val strings = LocalizedStrings.get(appLang)
@@ -630,7 +609,7 @@ class VideoPlayerViewModel(application: Application) : AndroidViewModel(applicat
         val current = _uiState.value
         if (!current.isAutoSubtitlesEnabled) {
             if (current.subtitleCues.isEmpty()) {
-                generateAutoSubtitles(defaultLanguage)
+                generateWhisperSubtitles(defaultLanguage)
             } else {
                 _uiState.update { it.copy(isAutoSubtitlesEnabled = true) }
             }

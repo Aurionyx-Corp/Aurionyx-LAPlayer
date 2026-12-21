@@ -151,27 +151,27 @@ class AudioEngineAndFlacConverterTest {
     @Test
     fun flacConverter_buildFfmpegArguments_producesExactCodecAndClampedBitrateArgs() {
         assertArrayEquals(
-            arrayOf("-y", "-i", "/tmp/in.wav", "-vn", "-c:a", "flac", "/tmp/out.flac"),
+            arrayOf("-n", "-i", "/tmp/in.wav", "-vn", "-c:a", "flac", "/tmp/out.flac"),
             FlacConverter.buildFfmpegArguments("/tmp/in.wav", "/tmp/out.flac", AudioExportFormat.FLAC, 320)
         )
 
         assertArrayEquals(
-            arrayOf("-y", "-i", "/tmp/in.flac", "-vn", "-c:a", "libmp3lame", "-b:a", "320k", "/tmp/out.mp3"),
+            arrayOf("-n", "-i", "/tmp/in.flac", "-vn", "-c:a", "libmp3lame", "-b:a", "320k", "/tmp/out.mp3"),
             FlacConverter.buildFfmpegArguments("/tmp/in.flac", "/tmp/out.mp3", AudioExportFormat.MP3, 512)
         )
 
         assertArrayEquals(
-            arrayOf("-y", "-i", "/tmp/in.mp3", "-vn", "-c:a", "pcm_s16le", "/tmp/out.wav"),
+            arrayOf("-n", "-i", "/tmp/in.mp3", "-vn", "-c:a", "pcm_s16le", "/tmp/out.wav"),
             FlacConverter.buildFfmpegArguments("/tmp/in.mp3", "/tmp/out.wav", AudioExportFormat.WAV, 192)
         )
 
         assertArrayEquals(
-            arrayOf("-y", "-i", "/tmp/in.flac", "-vn", "-c:a", "aac", "-b:a", "96k", "/tmp/out.m4a"),
+            arrayOf("-n", "-i", "/tmp/in.flac", "-vn", "-c:a", "aac", "-b:a", "96k", "/tmp/out.m4a"),
             FlacConverter.buildFfmpegArguments("/tmp/in.flac", "/tmp/out.m4a", AudioExportFormat.M4A, 32)
         )
 
         assertArrayEquals(
-            arrayOf("-y", "-i", "/tmp/in.wav", "-vn", "-c:a", "libvorbis", "-b:a", "256k", "/tmp/out.ogg"),
+            arrayOf("-n", "-i", "/tmp/in.wav", "-vn", "-c:a", "libvorbis", "-b:a", "256k", "/tmp/out.ogg"),
             FlacConverter.buildFfmpegArguments("/tmp/in.wav", "/tmp/out.ogg", AudioExportFormat.OGG, 256)
         )
     }

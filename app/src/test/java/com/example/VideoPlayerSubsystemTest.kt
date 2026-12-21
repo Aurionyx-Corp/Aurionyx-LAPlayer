@@ -9,10 +9,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
-import com.example.data.subtitles.AutoSubtitleEngine
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.AppTheme
-import com.example.domain.model.Video
 import com.example.presentation.localization.LocalizedStrings
 import com.example.presentation.screens.PermissionScreen
 import com.example.presentation.screens.SupportScreenDialog
@@ -20,7 +18,6 @@ import com.example.presentation.theme.LiquidGlassTheme
 import com.example.presentation.viewmodel.VideoAspectRatio
 import com.example.presentation.viewmodel.VideoPlayerViewModel
 import com.example.presentation.viewmodel.VideoSortMode
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -77,30 +74,6 @@ class VideoPlayerSubsystemTest {
         assertFalse(state.isAutoTranslateSubtitles)
         assertEquals(AppLanguage.POLISH, state.targetSubtitleLanguage)
         assertFalse(state.isSubtitlesEnabled)
-    }
-
-    @Test
-    fun autoSubtitleEngine_generatesOrderedCuesWithinDuration() = runBlocking {
-        val sampleVideo = Video(
-            id = "vid-1",
-            title = "Symphony_Live_4K.mp4",
-            filePath = "/storage/emulated/0/Movies/Symphony_Live_4K.mp4",
-            duration = 60_000L
-        )
-        var lastProgress = 0f
-        val cues = AutoSubtitleEngine.generateSubtitles(
-            video = sampleVideo,
-            durationMs = 60_000L,
-            onProgress = { lastProgress = it }
-        )
-
-        assertTrue(cues.isNotEmpty())
-        assertEquals(1.0f, lastProgress, 0.01f)
-        cues.forEach { cue ->
-            assertTrue(cue.startMs >= 0L)
-            assertTrue(cue.endMs > cue.startMs)
-            assertTrue(cue.originalText.isNotBlank())
-        }
     }
 
     @Test

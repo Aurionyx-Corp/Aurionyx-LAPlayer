@@ -170,7 +170,7 @@ fun LiquidDrawerContent(
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = "4.0",
+                                text = "5 NEXT",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = colors.primary,
                                     fontWeight = FontWeight.Bold,
@@ -325,7 +325,7 @@ fun LiquidDrawerContent(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "LAPlayer 4.0 • Spatial Glass",
+                    text = "LAPlayer 5 NEXT • Spatial Glass",
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = colors.textSecondary.copy(alpha = 0.72f),
                         fontSize = 11.sp

@@ -4,6 +4,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.geometry.Offset
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.AppTheme
 import com.example.domain.model.CameraCutoutPosition
@@ -89,6 +94,8 @@ class PinLockAndDropUiTest {
         var expandedCallbackValue: Boolean? = null
         var playPauseClicks = 0
         var nextClicks = 0
+        var previousClicks = 0
+        var volumeDelta = 0f
 
         composeTestRule.setContent {
             LiquidGlassTheme(appTheme = AppTheme.OBSIDIAN) {
@@ -96,9 +103,14 @@ class PinLockAndDropUiTest {
                     currentTrack = sampleTrack,
                     isPlaying = true,
                     cameraPosition = CameraCutoutPosition.CENTER,
+                    volume = 0.5f,
                     onTogglePlayPause = { playPauseClicks++ },
                     onPlayNext = { nextClicks++ },
-                    onPlayPrevious = {},
+                    onPlayPrevious = { previousClicks++ },
+                    onVolumeDelta = {
+                        volumeDelta += it
+                        (0.5f + volumeDelta).coerceIn(0f, 1f)
+                    },
                     onOpenFullPlayer = {},
                     onExpandedChanged = { expandedCallbackValue = it },
                     strings = LocalizedStrings.get(AppLanguage.ENGLISH)
@@ -108,7 +120,33 @@ class PinLockAndDropUiTest {
 
         composeTestRule.mainClock.advanceTimeBy(100L)
 
-        composeTestRule.onNodeWithTag("dynamic_drop_widget").assertIsDisplayed().performClick()
+        val drop = composeTestRule.onNodeWithTag("dynamic_drop_widget").assertIsDisplayed()
+        drop.performTouchInput {
+            swipeLeft(
+                start = Offset(size.width * 0.9f, size.height / 2f),
+                end = Offset(size.width * 0.1f, size.height / 2f)
+            )
+        }
+        drop.performTouchInput {
+            swipeRight(
+                start = Offset(size.width * 0.1f, size.height / 2f),
+                end = Offset(size.width * 0.9f, size.height / 2f)
+            )
+        }
+        drop.performTouchInput {
+            swipeUp(
+                start = Offset(size.width / 2f, size.height * 0.9f),
+                end = Offset(size.width / 2f, size.height * 0.1f)
+            )
+        }
+        composeTestRule.mainClock.advanceTimeBy(100L)
+
+        assertEquals(1, nextClicks)
+        assertEquals(1, previousClicks)
+        assertTrue(volumeDelta > 0f)
+        composeTestRule.onNodeWithTag("dynamic_drop_volume_hud").assertIsDisplayed()
+
+        drop.performClick()
         composeTestRule.mainClock.advanceTimeBy(600L)
 
         assertEquals(true, expandedCallbackValue)
@@ -118,6 +156,6 @@ class PinLockAndDropUiTest {
         composeTestRule.mainClock.advanceTimeBy(50L)
 
         assertEquals(1, playPauseClicks)
-        assertEquals(1, nextClicks)
+        assertEquals(2, nextClicks)
     }
 }

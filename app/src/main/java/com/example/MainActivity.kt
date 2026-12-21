@@ -10,8 +10,6 @@ import android.net.Uri
 import android.os.Build
 import android.util.Rational
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
 import androidx.media3.session.MediaController
@@ -63,7 +61,6 @@ class MainActivity : FragmentActivity() {
 
     private val viewModel: PlayerViewModel by viewModels()
     private val videoViewModel: VideoPlayerViewModel by viewModels()
-    private var uncaughtExceptionState = mutableStateOf<String?>(null)
     private var mediaControllerFuture: ListenableFuture<MediaController>? = null
 
     private val requestPermissionLauncher = registerForActivityResult(
@@ -79,15 +76,6 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-
-        // Global Uncaught Exception Handler (always marshal Compose state writes to Main Looper)
-        val mainHandler = Handler(Looper.getMainLooper())
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            Log.e("AurionyxLiquidPlayer", "Global Uncaught Exception in thread ${thread.name}", throwable)
-            mainHandler.post {
-                uncaughtExceptionState.value = throwable.localizedMessage ?: throwable.toString()
-            }
-        }
 
         // Handle incoming audio Intent (e.g., opened from File Explorer)
         handleIncomingIntent(intent)
@@ -317,18 +305,7 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = colors.background
                 ) {
-                    // Global Exception Recovery Screen
-                    if (uncaughtExceptionState.value != null) {
-                        ErrorScreen(
-                            errorMessage = uncaughtExceptionState.value ?: strings.errorUnknown,
-                            strings = strings,
-                            onRestart = {
-                                uncaughtExceptionState.value = null
-                                com.example.data.local.AppDatabase.resetDatabase(this@MainActivity)
-                                recreate()
-                            }
-                        )
-                    } else if (!isSplashFinished || !uiState.isSecurityLoaded) {
+                    if (!isSplashFinished || !uiState.isSecurityLoaded) {
                         SplashScreen(
                             strings = strings,
                             initStepMessage = splashStepMessage,

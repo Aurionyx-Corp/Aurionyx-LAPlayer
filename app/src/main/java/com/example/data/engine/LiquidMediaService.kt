@@ -587,8 +587,8 @@ open class LiquidMediaService : MediaSessionService() {
         }
 
         if (bitmap == null && EmbeddedArtworkHelper.hasEmbeddedArtwork(this, track.uri)) {
+            val mmr = MediaMetadataRetriever()
             try {
-                val mmr = MediaMetadataRetriever()
                 if (track.uri.startsWith("content://")) {
                     mmr.setDataSource(this, Uri.parse(track.uri))
                 } else {
@@ -598,9 +598,10 @@ open class LiquidMediaService : MediaSessionService() {
                 if (picBytes != null) {
                     bitmap = BitmapFactory.decodeByteArray(picBytes, 0, picBytes.size)
                 }
-                mmr.release()
             } catch (e: Exception) {
                 Log.w(TAG, "Error extracting ID3 embedded artwork: ${e.message}")
+            } finally {
+                runCatching { mmr.release() }
             }
         }
 

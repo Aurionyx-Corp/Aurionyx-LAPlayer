@@ -656,19 +656,22 @@ class FloatingBubbleService : Service() {
 
         // Try embedded ID3 only if audio file actually has embedded artwork tags
         if (EmbeddedArtworkHelper.hasEmbeddedArtwork(this, track.uri)) {
+            val mmr = MediaMetadataRetriever()
             try {
-                val mmr = MediaMetadataRetriever()
                 if (track.uri.startsWith("content://")) {
                     mmr.setDataSource(this, Uri.parse(track.uri))
                 } else {
                     mmr.setDataSource(track.uri)
                 }
                 val picBytes = mmr.embeddedPicture
-                mmr.release()
                 if (picBytes != null) {
                     return BitmapFactory.decodeByteArray(picBytes, 0, picBytes.size)
                 }
-            } catch (_: Exception) {}
+            } catch (_: Exception) {
+                // Embedded artwork is optional; the caller will use the default artwork.
+            } finally {
+                runCatching { mmr.release() }
+            }
         }
 
         return null

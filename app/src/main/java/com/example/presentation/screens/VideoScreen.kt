@@ -1653,14 +1653,6 @@ private fun FullVideoPlayerOverlay(
                                 )
 
                                 DropdownMenuItem(
-                                    text = { Text("⚡ ${strings.generateAutoSubtitles}") },
-                                    onClick = {
-                                        viewModel.generateAutoSubtitles(uiState.targetSubtitleLanguage)
-                                        showSubtitleMenu = false
-                                    }
-                                )
-
-                                DropdownMenuItem(
                                     text = {
                                         Text(
                                             text = "🎙 ${strings.generateWhisperSrtTitle}",

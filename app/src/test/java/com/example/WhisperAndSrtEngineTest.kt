@@ -224,8 +224,8 @@ class WhisperAndSrtEngineTest {
                 id = 1,
                 startMs = 500L,
                 endMs = 2_300L,
-                originalText = "Hello LAPlayer 4.0",
-                translations = mapOf(AppLanguage.RUSSIAN to "Привет LAPlayer 4.0")
+                originalText = "Hello LAPlayer 5 NEXT",
+                translations = mapOf(AppLanguage.RUSSIAN to "Привет LAPlayer 5 NEXT")
             ),
             SubtitleCue(
                 id = 2,
@@ -245,7 +245,7 @@ class WhisperAndSrtEngineTest {
         assertEquals(2, parsed.size)
         assertEquals(500L, parsed[0].startMs)
         assertEquals(2_300L, parsed[0].endMs)
-        assertEquals("Hello LAPlayer 4.0", parsed[0].originalText)
+        assertEquals("Hello LAPlayer 5 NEXT", parsed[0].originalText)
         assertEquals(3_000L, parsed[1].startMs)
         assertEquals(5_850L, parsed[1].endMs)
         assertEquals("Offline Whisper active", parsed[1].originalText)
@@ -256,6 +256,6 @@ class WhisperAndSrtEngineTest {
             useTranslatedText = true
         )
         val parsedRu = SrtSubtitleWriter.parseSrtToCues(serializedRu, AppLanguage.RUSSIAN)
-        assertEquals("Привет LAPlayer 4.0", parsedRu[0].originalText)
+        assertEquals("Привет LAPlayer 5 NEXT", parsedRu[0].originalText)
     }
 }

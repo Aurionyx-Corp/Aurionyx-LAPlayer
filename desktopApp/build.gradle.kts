@@ -34,7 +34,7 @@ compose.desktop {
         nativeDistributions {
             targetFormats(TargetFormat.Exe, TargetFormat.Msi)
             packageName = "LAPlayer"
-            packageVersion = "4.0.0"
+            packageVersion = "5.0.0"
             description = "LAPlayer Studio Audio & Video Player"
             vendor = "Aurionyx"
 

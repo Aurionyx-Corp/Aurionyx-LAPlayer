@@ -230,75 +230,55 @@ object AurionyxCryptoManager {
      * playlists, equalizer settings, themes, and Audio Pins using AndroidKeyStore AES-256-GCM.
      */
     suspend fun writeEncryptedVault(context: Context, jsonPayload: String) = withContext(Dispatchers.IO) {
-        try {
-            val vaultFile = File(context.filesDir, VAULT_FILE_NAME)
-            val keyStoreKey = getOrCreateVaultSecretKey(context)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, keyStoreKey)
-            val iv = cipher.iv
-            val ciphertext = cipher.doFinal(jsonPayload.toByteArray(Charsets.UTF_8))
+        val vaultFile = File(context.filesDir, VAULT_FILE_NAME)
+        val keyStoreKey = getVaultSecretKey(createIfMissing = true)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, keyStoreKey)
+        val iv = cipher.iv
+        val ciphertext = cipher.doFinal(jsonPayload.toByteArray(Charsets.UTF_8))
 
-            val wrapper = JSONObject().apply {
-                put("version", 1)
-                put("cipher", "AES-256-GCM-KEYSTORE")
-                put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
-                put("payload", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
-                put("updatedAt", System.currentTimeMillis())
-            }
-            vaultFile.writeText(wrapper.toString(), Charsets.UTF_8)
-        } catch (t: Throwable) {
-            Log.w(TAG, "Vault encryption skipped cleanly: ${t.message}")
+        val wrapper = JSONObject().apply {
+            put("version", 1)
+            put("cipher", "AES-256-GCM-KEYSTORE")
+            put("iv", Base64.encodeToString(iv, Base64.NO_WRAP))
+            put("payload", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+            put("updatedAt", System.currentTimeMillis())
         }
+        vaultFile.writeText(wrapper.toString(), Charsets.UTF_8)
     }
 
     suspend fun readEncryptedVault(context: Context): String? = withContext(Dispatchers.IO) {
-        try {
-            val vaultFile = File(context.filesDir, VAULT_FILE_NAME)
-            if (!vaultFile.exists()) return@withContext null
-            val wrapper = JSONObject(vaultFile.readText(Charsets.UTF_8))
-            val iv = Base64.decode(wrapper.getString("iv"), Base64.NO_WRAP)
-            val ciphertext = Base64.decode(wrapper.getString("payload"), Base64.NO_WRAP)
-            val keyStoreKey = getOrCreateVaultSecretKey(context)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, keyStoreKey, GCMParameterSpec(GCM_TAG_BITS, iv))
-            String(cipher.doFinal(ciphertext), Charsets.UTF_8)
-        } catch (t: Throwable) {
-            Log.w(TAG, "Vault read skipped cleanly: ${t.message}")
-            null
-        }
+        val vaultFile = File(context.filesDir, VAULT_FILE_NAME)
+        if (!vaultFile.exists()) return@withContext null
+        val wrapper = JSONObject(vaultFile.readText(Charsets.UTF_8))
+        val iv = Base64.decode(wrapper.getString("iv"), Base64.NO_WRAP)
+        val ciphertext = Base64.decode(wrapper.getString("payload"), Base64.NO_WRAP)
+        val keyStoreKey = getVaultSecretKey(createIfMissing = false)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, keyStoreKey, GCMParameterSpec(GCM_TAG_BITS, iv))
+        String(cipher.doFinal(ciphertext), Charsets.UTF_8)
     }
 
-    private fun getOrCreateVaultSecretKey(context: Context): SecretKey {
-        try {
-            val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-            val existing = keyStore.getKey(VAULT_KEY_ALIAS, null) as? SecretKey
-            if (existing != null) return existing
+    private fun getVaultSecretKey(createIfMissing: Boolean): SecretKey {
+        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        val existing = keyStore.getKey(VAULT_KEY_ALIAS, null) as? SecretKey
+        if (existing != null) return existing
+        check(createIfMissing) { "Vault encryption key is missing from Android Keystore" }
 
-            val keyGenerator = javax.crypto.KeyGenerator.getInstance(
-                KeyProperties.KEY_ALGORITHM_AES,
-                KEYSTORE_PROVIDER
-            )
-            val spec = KeyGenParameterSpec.Builder(
-                VAULT_KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(KEY_LENGTH_BITS)
-                .setRandomizedEncryptionRequired(true)
-                .build()
-            keyGenerator.init(spec)
-            return keyGenerator.generateKey()
-        } catch (t: Throwable) {
-            Log.w(TAG, "AndroidKeyStore unavailable, using PBKDF2-derived device vault key: ${t.message}")
-            val fallbackSalt = ("aurionyx_${context.packageName}_vault_v1").toByteArray(Charsets.UTF_8)
-            val derived = deriveKeyPbkdf2(
-                passphrase = "aurionyx_device_vault_seed_v1".toCharArray(),
-                salt = fallbackSalt,
-                iterations = 10_000,
-                keyLengthBits = KEY_LENGTH_BITS
-            )
-            return SecretKeySpec(derived, "AES")
-        }
+        val keyGenerator = javax.crypto.KeyGenerator.getInstance(
+            KeyProperties.KEY_ALGORITHM_AES,
+            KEYSTORE_PROVIDER
+        )
+        val spec = KeyGenParameterSpec.Builder(
+            VAULT_KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        )
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(KEY_LENGTH_BITS)
+            .setRandomizedEncryptionRequired(true)
+            .build()
+        keyGenerator.init(spec)
+        return keyGenerator.generateKey()
     }
 }

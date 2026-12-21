@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.local.dao.UserProfileDao
 import com.example.data.local.entity.UserProfileEntity
+import com.example.data.security.AurionyxCryptoManager
 import com.example.domain.model.UserProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -15,10 +16,12 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import android.util.Log
+import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.security.MessageDigest
+import java.security.SecureRandom
 
 private val Context.sessionDataStore by preferencesDataStore(name = "laplayer_user_session")
 
@@ -27,6 +30,7 @@ class ProfileRepository(
     private val profileDao: UserProfileDao
 ) {
     private val ACTIVE_USER_EMAIL = stringPreferencesKey("active_user_email")
+    private val guestEmail = "guest@laplayer.local"
 
     val activeEmailFlow: Flow<String?> = context.sessionDataStore.data
         .catch { exception ->
@@ -116,21 +120,25 @@ class ProfileRepository(
         if (passwordRaw.length < 6) {
             return@withContext Result.failure(IllegalArgumentException("Password must be at least 6 characters"))
         }
+        if (cleanEmail == guestEmail) {
+            return@withContext Result.failure(IllegalArgumentException("The guest profile cannot be registered"))
+        }
         val existing = profileDao.getUserProfile(cleanEmail)
-        if (existing != null) {
+        if (existing != null && !ProfilePasswordHasher.isUnusableHash(existing.passwordHash)) {
             return@withContext Result.failure(IllegalStateException("Profile with this email already exists"))
         }
 
-        val hash = hashPassword(passwordRaw)
+        val hash = ProfilePasswordHasher.hash(passwordRaw)
         val name = displayName.ifBlank { cleanEmail.substringBefore("@") }
-        val entity = UserProfileEntity(
-            email = cleanEmail,
-            passwordHash = hash,
-            displayName = name,
-            theme = "aqua_glass",
-            language = "en",
-            createdAt = System.currentTimeMillis()
-        )
+        val entity = existing?.copy(passwordHash = hash, displayName = name)
+            ?: UserProfileEntity(
+                email = cleanEmail,
+                passwordHash = hash,
+                displayName = name,
+                theme = "aqua_glass",
+                language = "en",
+                createdAt = System.currentTimeMillis()
+            )
         profileDao.insertOrUpdateProfile(entity)
         setActiveEmail(cleanEmail)
         Result.success(mapEntityToDomain(entity))
@@ -138,16 +146,25 @@ class ProfileRepository(
 
     suspend fun login(email: String, passwordRaw: String): Result<UserProfile> = withContext(Dispatchers.IO) {
         val cleanEmail = email.trim().lowercase()
+        if (cleanEmail == guestEmail) {
+            return@withContext Result.failure(IllegalArgumentException("Use guest access for the local guest profile"))
+        }
         val existing = profileDao.getUserProfile(cleanEmail)
             ?: return@withContext Result.failure(IllegalArgumentException("Profile not found"))
 
-        val inputHash = hashPassword(passwordRaw)
-        if (existing.passwordHash != inputHash) {
+        if (!ProfilePasswordHasher.verify(passwordRaw, existing.passwordHash)) {
             return@withContext Result.failure(IllegalArgumentException("Incorrect password"))
         }
 
+        val authenticatedProfile = if (ProfilePasswordHasher.isCurrentHash(existing.passwordHash)) {
+            existing
+        } else {
+            existing.copy(passwordHash = ProfilePasswordHasher.hash(passwordRaw)).also {
+                profileDao.insertOrUpdateProfile(it)
+            }
+        }
         setActiveEmail(cleanEmail)
-        Result.success(mapEntityToDomain(existing))
+        Result.success(mapEntityToDomain(authenticatedProfile))
     }
 
     suspend fun logout() = withContext(Dispatchers.IO) {
@@ -155,24 +172,28 @@ class ProfileRepository(
     }
 
     suspend fun loginAsGuest(): Result<UserProfile> = withContext(Dispatchers.IO) {
-        val guestEmail = "guest@laplayer.local"
         val existing = profileDao.getUserProfile(guestEmail)
-        if (existing != null) {
-            setActiveEmail(guestEmail)
-            Result.success(mapEntityToDomain(existing))
+        val entity = if (existing != null) {
+            if (ProfilePasswordHasher.isCurrentHash(existing.passwordHash) ||
+                ProfilePasswordHasher.isUnusableHash(existing.passwordHash)
+            ) {
+                existing
+            } else {
+                existing.copy(passwordHash = ProfilePasswordHasher.unusableHash())
+                    .also { profileDao.insertOrUpdateProfile(it) }
+            }
         } else {
-            val entity = UserProfileEntity(
+            UserProfileEntity(
                 email = guestEmail,
-                passwordHash = hashPassword("guest123"),
+                passwordHash = ProfilePasswordHasher.unusableHash(),
                 displayName = "Guest User",
                 theme = "aqua_glass",
                 language = "en",
                 createdAt = System.currentTimeMillis()
-            )
-            profileDao.insertOrUpdateProfile(entity)
-            setActiveEmail(guestEmail)
-            Result.success(mapEntityToDomain(entity))
+            ).also { profileDao.insertOrUpdateProfile(it) }
         }
+        setActiveEmail(guestEmail)
+        Result.success(mapEntityToDomain(entity))
     }
 
     suspend fun deleteProfile(email: String) = withContext(Dispatchers.IO) {
@@ -186,7 +207,6 @@ class ProfileRepository(
 
     suspend fun saveProfile(profile: UserProfile) = withContext(Dispatchers.IO) {
         val existing = profileDao.getUserProfile(profile.email)
-        val hash = existing?.passwordHash ?: hashPassword("123456")
 
         val eqJson = JSONObject().apply {
             profile.equalizerPresets.forEach { (name, gains) ->
@@ -198,7 +218,7 @@ class ProfileRepository(
 
         val entity = UserProfileEntity(
             email = profile.email,
-            passwordHash = hash,
+            passwordHash = existing?.passwordHash ?: ProfilePasswordHasher.unusableHash(),
             displayName = profile.displayName,
             avatarPreset = profile.avatarPreset,
             avatarUri = profile.avatarUri,
@@ -210,11 +230,6 @@ class ProfileRepository(
             createdAt = profile.createdAt
         )
         profileDao.insertOrUpdateProfile(entity)
-    }
-
-    private fun hashPassword(password: String): String {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(password.toByteArray())
-        return bytes.joinToString("") { "%02x".format(it) }
     }
 
     private fun mapEntityToDomain(entity: UserProfileEntity): UserProfile {
@@ -254,5 +269,40 @@ class ProfileRepository(
             noiseSuppressorEnabled = entity.noiseSuppressorEnabled,
             createdAt = entity.createdAt
         )
+    }
+}
+
+internal object ProfilePasswordHasher {
+    private const val CURRENT_FORMAT = "pbkdf2-sha256"
+    private const val UNUSABLE_FORMAT = "unusable-v1"
+
+    fun hash(password: String): String {
+        val credentials = AurionyxCryptoManager.hashPin(password)
+        return "$CURRENT_FORMAT:${credentials.saltBase64}:${credentials.hashBase64}"
+    }
+
+    fun isCurrentHash(encoded: String): Boolean = encoded.startsWith("$CURRENT_FORMAT:")
+
+    fun isUnusableHash(encoded: String): Boolean = encoded.startsWith("$UNUSABLE_FORMAT:")
+
+    fun unusableHash(): String {
+        val bytes = ByteArray(32)
+        SecureRandom().nextBytes(bytes)
+        return "$UNUSABLE_FORMAT:${Base64.encodeToString(bytes, Base64.NO_WRAP)}"
+    }
+
+    fun verify(password: String, encoded: String): Boolean {
+        if (isUnusableHash(encoded)) return false
+        val parts = encoded.split(':')
+        if (parts.size == 3 && parts[0] == CURRENT_FORMAT) {
+            return AurionyxCryptoManager.verifyPin(password, parts[2], parts[1])
+        }
+
+        if (encoded.length != 64 || !encoded.all { it in '0'..'9' || it in 'a'..'f' }) return false
+        val expected = ByteArray(encoded.length / 2) { index ->
+            encoded.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+        }
+        val legacyHash = MessageDigest.getInstance("SHA-256").digest(password.toByteArray(Charsets.UTF_8))
+        return MessageDigest.isEqual(legacyHash, expected)
     }
 }
