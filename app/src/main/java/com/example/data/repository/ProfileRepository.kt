@@ -19,6 +19,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.security.MessageDigest
+import java.security.SecureRandom
 import android.util.Base64
 import com.example.data.security.AurionyxCryptoManager
 
@@ -178,12 +179,21 @@ class ProfileRepository(
         val guestEmail = "guest@laplayer.local"
         val existing = profileDao.getUserProfile(guestEmail)
         if (existing != null) {
+            // Rotate the historical hard-coded guest credential once. Guest access
+            // itself is passwordless, so its stored credential must be unguessable.
+            val migrated = if (verifyPasswordAndUpgrade("guest123", existing.passwordHash) != null) {
+                existing.copy(passwordHash = createGuestPasswordHash()).also {
+                    profileDao.insertOrUpdateProfile(it)
+                }
+            } else {
+                existing
+            }
             setActiveEmail(guestEmail)
-            Result.success(mapEntityToDomain(existing))
+            Result.success(mapEntityToDomain(migrated))
         } else {
             val entity = UserProfileEntity(
                 email = guestEmail,
-                passwordHash = hashPassword("guest123"),
+                passwordHash = createGuestPasswordHash(),
                 displayName = "Guest User",
                 theme = "aqua_glass",
                 language = "en",
@@ -239,6 +249,16 @@ class ProfileRepository(
      * Versioned, salted password hash. Legacy SHA-256 hashes are upgraded
      * transparently after a successful login; no password reset is required.
      */
+    private fun createGuestPasswordHash(): String {
+        val secret = ByteArray(32)
+        SecureRandom().nextBytes(secret)
+        return try {
+            hashPassword(Base64.encodeToString(secret, Base64.NO_WRAP))
+        } finally {
+            secret.fill(0)
+        }
+    }
+
     private fun hashPassword(password: String): String {
         val salt = AurionyxCryptoManager.generateSalt(AurionyxCryptoManager.SALT_BYTES)
         val chars = password.toCharArray()
