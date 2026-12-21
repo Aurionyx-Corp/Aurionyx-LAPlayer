@@ -125,3 +125,10 @@ Added `DesktopOceanGlassPreferencesTest` with three desktop-side regression chec
 - Unknown theme IDs fall back safely to Ocean Glass, while a valid explicitly selected legacy theme remains preserved after save/load.
 
 These tests are committed to the feature branch and await Windows CI execution.
+
+
+## Windows library resilience pass — 2026-12-22
+
+- Hardened the desktop library scan path: scan failures are caught, the last successfully loaded track list remains visible, and the loading state is always cleared in a `finally` block.
+- Added an observable scan-error state to the desktop controller and surfaced it in the library header using the error color, rather than leaving the user with a permanently stuck loading indicator or silently emptying the library.
+- This is a reliability improvement, not a claim of Windows feature parity. Folder permission, removable-drive, and inaccessible-network-path cases still require Windows acceptance testing.
