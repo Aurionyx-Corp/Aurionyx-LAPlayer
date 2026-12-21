@@ -185,29 +185,39 @@ class PlayerPreferences(private val context: Context) {
         .catch { emit(emptyList()) }
         .flowOn(Dispatchers.IO)
 
-    suspend fun updateCustomEqualizerPresets(presets: List<EqualizerPreset>) {
-        val normalized = presets
-            .mapNotNull { preset ->
-                val name = preset.name.trim().take(48)
-                if (name.isBlank()) null else EqualizerPreset(
-                    name = name,
-                    gains = EqualizerSpec.resampleTo10Bands(preset.gains.map {
-                        if (it.isFinite()) EqualizerSpec.clampGain(it) else 0f
-                    })
-                )
-            }
-            .distinctBy { it.name.lowercase() }
-            .take(100)
-        val json = JSONArray().apply {
-            normalized.forEach { preset ->
+    suspend fun updateCustomEqualizerPresets(presets: List<EqualizerPreset>): List<EqualizerPreset> {
+        val incoming = normalizeCustomPresets(presets)
+        var persisted: List<EqualizerPreset> = emptyList()
+        context.dataStore.edit { prefs ->
+            // Merge against the value read inside the DataStore transaction so concurrent
+            // saves/imports cannot overwrite presets written by another coroutine.
+            val existing = decodeCustomPresets(prefs[PreferencesKeys.CUSTOM_EQ_PRESETS].orEmpty())
+            persisted = normalizeCustomPresets(existing + incoming)
+            prefs[PreferencesKeys.CUSTOM_EQ_PRESETS] = encodeCustomPresets(persisted)
+        }
+        return persisted
+    }
+
+    private fun normalizeCustomPresets(presets: List<EqualizerPreset>): List<EqualizerPreset> =
+        presets.mapNotNull { preset ->
+            val name = preset.name.trim().take(48)
+            if (name.isBlank()) null else EqualizerPreset(
+                name = name,
+                gains = EqualizerSpec.resampleTo10Bands(preset.gains.map {
+                    if (it.isFinite()) EqualizerSpec.clampGain(it) else 0f
+                })
+            )
+        }.distinctBy { it.name.lowercase() }.takeLast(100)
+
+    private fun encodeCustomPresets(presets: List<EqualizerPreset>): String =
+        JSONArray().apply {
+            presets.forEach { preset ->
                 put(JSONObject().apply {
                     put("name", preset.name)
                     put("gains", JSONArray(preset.gains))
                 })
             }
         }.toString()
-        context.dataStore.edit { prefs -> prefs[PreferencesKeys.CUSTOM_EQ_PRESETS] = json }
-    }
 
     private fun decodeCustomPresets(json: String): List<EqualizerPreset> {
         if (json.isBlank()) return emptyList()
