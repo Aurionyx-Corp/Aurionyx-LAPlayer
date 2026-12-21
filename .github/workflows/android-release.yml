@@ -40,6 +40,13 @@ jobs:
           echo "STORE_PASSWORD=$ANDROID_STORE_PASSWORD" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
 
+      - name: Verify upload certificate alias and print public fingerprint
+        shell: bash
+        run: |
+          set -euo pipefail
+          keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias upload \\
+            | grep -E 'Alias name:|SHA256:'
+
       - name: Run Android unit tests
         run: ./gradlew :app:testDebugUnitTest
 
