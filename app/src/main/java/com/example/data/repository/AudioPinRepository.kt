@@ -47,16 +47,21 @@ class AudioPinRepository(private val audioPinDao: AudioPinDao) {
 
     suspend fun restorePins(pins: List<AudioPin>): Int = withContext(Dispatchers.IO) {
         if (pins.isEmpty()) return@withContext 0
-        val existing = audioPinDao.getAllPinsList()
+        // Include both persisted pins and pins inserted earlier in this same import.
+        // Without updating this collection, duplicate entries inside one backup are
+        // each compared only with the pre-import database snapshot and can be inserted.
+        val seen = audioPinDao.getAllPinsList().toMutableList()
         var insertedCount = 0
         for (pin in pins) {
-            val duplicate = existing.any {
+            val duplicate = seen.any {
                 it.trackId == pin.trackId &&
                     kotlin.math.abs(it.timestampMs - pin.timestampMs) < 1000L &&
                     (it.ldockDocUri ?: "") == (pin.ldockDocUri ?: "")
             }
             if (!duplicate) {
-                audioPinDao.insertPin(AudioPinEntity.fromDomain(pin.copy(id = 0)))
+                val entity = AudioPinEntity.fromDomain(pin.copy(id = 0))
+                audioPinDao.insertPin(entity)
+                seen.add(entity)
                 insertedCount++
             }
         }
