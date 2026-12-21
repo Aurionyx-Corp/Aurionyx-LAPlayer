@@ -113,6 +113,34 @@ jobs:
             throw "The staged VLC runtime is incomplete."
           }
 
+      - name: Generate VLC runtime inventory for licensing review
+        shell: pwsh
+        run: |
+          $runtime = Join-Path $env:GITHUB_WORKSPACE "desktopApp/resources/windows/vlc"
+          $manifest = Join-Path $env:RUNNER_TEMP "vlc-runtime-manifest.csv"
+          if (-not (Test-Path $runtime)) {
+            throw "Staged VLC runtime directory is missing."
+          }
+          $root = (Resolve-Path $runtime).Path.TrimEnd('\\')
+          $entries = Get-ChildItem -Path $root -Recurse -File | ForEach-Object {
+            $relative = $_.FullName.Substring($root.Length).TrimStart('\\')
+            $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            [PSCustomObject]@{
+              RelativePath = $relative
+              SizeBytes = $_.Length
+              SHA256 = $hash
+            }
+          }
+          if (-not $entries) {
+            throw "VLC runtime inventory is empty."
+          }
+          $entries | Sort-Object RelativePath | Export-Csv -Path $manifest -NoTypeInformation -Encoding utf8
+          Write-Host "Inventoried $($entries.Count) staged VLC files."
+          $entries | Where-Object { $_.RelativePath -match '(^|[\\\\/])plugins([\\\\/])' } |
+            Group-Object { ($_.RelativePath -split '[\\\\/]')[1] } |
+            Sort-Object Name |
+            ForEach-Object { Write-Host ("Plugin group: {0} ({1} files)" -f $_.Name, $_.Count) }
+
       - name: Set up Gradle from the project wrapper
         uses: gradle/actions/setup-gradle@v4
 
@@ -138,6 +166,14 @@ jobs:
             $hash = (Get-FileHash -Path $package.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             Set-Content -Path "$($package.FullName).sha256" -Value "$hash *$($package.Name)" -Encoding ascii
           }
+
+      - name: Upload VLC runtime inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAPlayer-VLC-3.0.24-runtime-inventory
+          path: ${{ runner.temp }}/vlc-runtime-manifest.csv
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
