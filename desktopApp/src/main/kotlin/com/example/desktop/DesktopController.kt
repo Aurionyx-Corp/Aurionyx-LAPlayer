@@ -61,9 +61,12 @@ class DesktopController {
     private val coverArtManager = DesktopAutoCoverArtManager()
     val batchConverter = DesktopFfmpegConverter(prefsStore)
 
-    var settings by mutableStateOf(prefsStore.load())
+    private val initialSettingsLoad = runCatching { prefsStore.load() }
+    var settings by mutableStateOf(initialSettingsLoad.getOrElse { DesktopSettings() })
         private set
-    var settingsError by mutableStateOf<String?>(null)
+    var settingsError by mutableStateOf(initialSettingsLoad.exceptionOrNull()?.message)
+        private set
+    var settingsRecoveryRequired by mutableStateOf(initialSettingsLoad.isFailure)
         private set
 
     var activeTab by mutableStateOf(DesktopTab.LIBRARY)
@@ -283,10 +286,26 @@ class DesktopController {
         updateSettings({ it.copy(showInAppKeyboard = enabled) })
     }
 
+    fun recoverSettings() {
+        try {
+            settings = prefsStore.resetToDefaultsPreservingBackup()
+            settingsRecoveryRequired = false
+            settingsError = null
+            scanLibrary()
+        } catch (error: Exception) {
+            settingsError = error.message?.takeIf { it.isNotBlank() }
+                ?: "Unable to recover LAPlayer settings."
+        }
+    }
+
     private fun updateSettings(
         transform: (DesktopSettings) -> DesktopSettings,
         afterPersisted: (DesktopSettings) -> Unit = {}
     ) {
+        if (settingsRecoveryRequired) {
+            settingsError = "Restore default settings before changing preferences."
+            return
+        }
         try {
             val updated = prefsStore.update(transform)
             settings = updated
