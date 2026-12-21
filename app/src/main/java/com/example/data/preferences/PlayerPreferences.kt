@@ -515,6 +515,65 @@ class PlayerPreferences(private val context: Context) {
         }
     }
 
+    /**
+     * Apply all portable player settings in one DataStore transaction.
+     * This keeps the settings portion of profile import internally consistent.
+     */
+    suspend fun applyImportedSettings(
+        theme: AppTheme,
+        uiStyle: com.example.domain.model.UiStyle,
+        language: AppLanguage,
+        clarityMode: Boolean,
+        autoDownloadCovers: Boolean,
+        visualizerMode: VisualizerMode,
+        liquidBackgroundEnabled: Boolean,
+        audioReactiveEnabled: Boolean,
+        volume: Float,
+        speed: Float,
+        pitch: Float,
+        equalizerPreset: String,
+        equalizerGains: List<Float>,
+        preampDb: Float,
+        bassBoost: Int,
+        virtualizer: Int,
+        replayGain: Boolean,
+        crossfadeSeconds: Int,
+        noiseSuppressorEnabled: Boolean,
+        softwareNoiseReductionLevel: Float,
+        customMusicFolders: Set<String>
+    ) {
+        val safeVolume = (if (volume.isFinite()) volume else 0.85f).coerceIn(0f, 1f)
+        val safeSpeed = (if (speed.isFinite()) speed else 1f).coerceIn(0.25f, 3f)
+        val safePitch = (if (pitch.isFinite()) pitch else 0f).coerceIn(-12f, 12f)
+        val safeGains = EqualizerSpec.resampleTo10Bands(equalizerGains)
+        val safePreamp = EqualizerSpec.clampPreamp(preampDb)
+        val safeNoiseReduction = (if (softwareNoiseReductionLevel.isFinite()) softwareNoiseReductionLevel else 0f).coerceIn(0f, 1f)
+
+        context.dataStore.edit { prefs ->
+            prefs[PreferencesKeys.THEME] = theme.id
+            prefs[PreferencesKeys.UI_STYLE] = uiStyle.id
+            prefs[PreferencesKeys.LANGUAGE] = language.code
+            prefs[PreferencesKeys.CLARITY_MODE] = clarityMode
+            prefs[PreferencesKeys.AUTO_DOWNLOAD_COVERS] = autoDownloadCovers
+            prefs[PreferencesKeys.VISUALIZER_MODE] = visualizerMode.name
+            prefs[PreferencesKeys.LIQUID_BG_ENABLED] = liquidBackgroundEnabled
+            prefs[PreferencesKeys.AUDIO_REACTIVE_ENABLED] = audioReactiveEnabled
+            prefs[PreferencesKeys.VOLUME] = safeVolume
+            prefs[PreferencesKeys.SPEED] = safeSpeed
+            prefs[PreferencesKeys.PITCH] = safePitch
+            prefs[PreferencesKeys.EQ_PRESET] = equalizerPreset
+            prefs[PreferencesKeys.EQ_GAINS] = safeGains.joinToString(",")
+            prefs[PreferencesKeys.PREAMP_DB] = safePreamp
+            prefs[PreferencesKeys.BASS_BOOST] = bassBoost.coerceIn(0, 100)
+            prefs[PreferencesKeys.VIRTUALIZER] = virtualizer.coerceIn(0, 100)
+            prefs[PreferencesKeys.REPLAY_GAIN] = replayGain
+            prefs[PreferencesKeys.CROSSFADE_SECONDS] = crossfadeSeconds.coerceIn(0, 30)
+            prefs[PreferencesKeys.NOISE_SUPPRESSOR_ENABLED] = noiseSuppressorEnabled
+            prefs[PreferencesKeys.SOFTWARE_NOISE_REDUCTION_LEVEL] = safeNoiseReduction
+            prefs[PreferencesKeys.CUSTOM_MUSIC_FOLDERS] = customMusicFolders
+        }
+    }
+
     suspend fun updateUiStyle(uiStyle: com.example.domain.model.UiStyle) {
         context.dataStore.edit { prefs ->
             prefs[PreferencesKeys.UI_STYLE] = uiStyle.id
