@@ -171,7 +171,7 @@ object WhisperModelManager {
     ): WhisperModelState.Ready {
         val request = Request.Builder()
             .url(modelUrl)
-            .header("User-Agent", "LAPlayer/4.0 Android")
+            .header("User-Agent", "LAPlayer/5 NEXT Android")
             .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
