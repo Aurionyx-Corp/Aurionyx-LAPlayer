@@ -8,7 +8,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.geometry.Offset
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.AppTheme
 import com.example.domain.model.CameraCutoutPosition
@@ -121,24 +120,9 @@ class PinLockAndDropUiTest {
         composeTestRule.mainClock.advanceTimeBy(100L)
 
         val drop = composeTestRule.onNodeWithTag("dynamic_drop_widget").assertIsDisplayed()
-        drop.performTouchInput {
-            swipeLeft(
-                start = Offset(size.width * 0.9f, size.height / 2f),
-                end = Offset(size.width * 0.1f, size.height / 2f)
-            )
-        }
-        drop.performTouchInput {
-            swipeRight(
-                start = Offset(size.width * 0.1f, size.height / 2f),
-                end = Offset(size.width * 0.9f, size.height / 2f)
-            )
-        }
-        drop.performTouchInput {
-            swipeUp(
-                start = Offset(size.width / 2f, size.height * 0.9f),
-                end = Offset(size.width / 2f, size.height * 0.1f)
-            )
-        }
+        drop.performTouchInput { swipeLeft() }
+        drop.performTouchInput { swipeRight() }
+        drop.performTouchInput { swipeUp() }
         composeTestRule.mainClock.advanceTimeBy(100L)
 
         assertEquals(1, nextClicks)
