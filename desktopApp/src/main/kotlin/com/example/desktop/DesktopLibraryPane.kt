@@ -156,8 +156,10 @@ private fun DesktopLibraryListPane(
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        text = if (controller.isScanning) strings.scanning else "${tracks.size} ${strings.tracks}",
-                        color = colors.accentCyan,
+                        text = if (controller.isScanning) strings.scanning
+                            else controller.scanError ?: "${tracks.size} ${strings.tracks}",
+                        color = if (controller.scanError != null) MaterialTheme.colorScheme.error
+                            else colors.accentCyan,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
