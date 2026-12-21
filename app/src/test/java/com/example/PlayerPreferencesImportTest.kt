@@ -68,4 +68,14 @@ class PlayerPreferencesImportTest {
         assertEquals(1f, saved.softwareNoiseReductionLevel, 0.001f)
         assertEquals(setOf("content://music/one", "content://music/two"), saved.customMusicFolders)
     }
+
+    @Test
+    fun freshPreferencesDoNotInventAProfileIdentity() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.filesDir.resolve("datastore/liquid_player_prefs.preferences_pb").delete()
+        val saved = PlayerPreferences(context).settingsFlow.first()
+
+        assertEquals("", saved.userProfile.email)
+    }
+
 }
