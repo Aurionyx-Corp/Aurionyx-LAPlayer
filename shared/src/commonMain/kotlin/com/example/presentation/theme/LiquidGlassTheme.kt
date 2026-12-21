@@ -222,16 +222,18 @@ fun getThemeColors(theme: AppTheme, isDarkPreferred: Boolean = false): ThemeColo
         )
     }
     AppTheme.DEEP_OCEAN -> ThemeColors(
-        primary = Color(0xFF396985),
-        secondary = Color(0xFF5D8CA8),
-        accent = Color(0xFF5D8CA8),
-        background = Color(0xFF0A1722),
-        surface = Color(0xFF132534),
-        glassColor = Color(0x285D8CA8),
-        glowColor = Color(0xFF5D8CA8),
-        onPrimary = Color.White,
-        onBackground = Color(0xFFE1ECF4),
-        textSecondaryColor = Color(0xFF8AA3B8),
+        // Ocean Glass: abyss navy, ocean-blue glass, and clear aqua interaction accents.
+        primary = Color(0xFF087F9B),
+        secondary = Color(0xFF36B8C8),
+        accent = Color(0xFF63D9DE),
+        background = Color(0xFF061B2B),
+        surface = Color(0xFF0B2A3D),
+        glassColor = Color(0x3036B8C8),
+        glowColor = Color(0xFF36C5D8),
+        onPrimary = Color(0xFFF2FCFF),
+        onBackground = Color(0xFFE7F7FA),
+        textSecondaryColor = Color(0xFFA0C5D1),
+        textTertiaryColor = Color(0xFF78A7B8),
         isDark = true
     )
     AppTheme.COFFEE_CREAM -> ThemeColors(
