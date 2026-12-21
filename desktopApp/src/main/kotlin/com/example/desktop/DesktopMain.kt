@@ -218,7 +218,7 @@ fun LAPlayerDesktopApp(controller: DesktopController) {
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
-                                        text = "AURIONYX  •  LIQUID AUDIO  •  ${SharedBuildInfo.VERSION_NAME}",
+                                        text = "Aurionyx Corporation  •  Liquid Audio  •  ${SharedBuildInfo.VERSION_NAME}",
                                         color = colors.accentCyan,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 10.sp,
