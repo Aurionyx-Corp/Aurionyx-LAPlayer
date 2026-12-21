@@ -38,6 +38,6 @@ This checklist is the release gate for Android and Windows. CI preview artifacts
 - Automated test and package jobs are being run on the release-preparation branch.
 - Physical-device and Windows installation/upgrade validation have not yet been recorded.
 - The PR branch still diverges from `main`; reconcile the remaining three commits and resolve GitHub's mergeability conflict before merge.
-- Whisper model authenticity still needs a trusted, pinned SHA-256 from the exact upstream model artifact; a valid TFLite header alone is not an authenticity check.
+- Whisper download authenticity is now pinned to the published SHA-256 for LiteRT Community revision `d92f0ee`; real-device inference and offline behavior still require testing.
 - VLC and FFmpeg redistribution/license obligations must be checked against the exact binaries packaged.
 - Do not publish until all release-gate items above are completed.
