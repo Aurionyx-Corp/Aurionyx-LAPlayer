@@ -39,9 +39,11 @@ References:
 
 ## Release gate
 
+- [ ] Review the generated Android `releaseRuntimeClasspath` dependency inventory artifact from CI.
+- [ ] Review the generated Windows VLC runtime manifest (relative path, size, SHA-256) from CI and map every shipped DLL/plugin to its exact license.
 - [ ] Generate a complete dependency and native-binary inventory for Android and Windows.
 - [ ] Collect the exact license texts and notices for all shipped components.
-- [ ] Review whether the bundled Windows VLC modules impose GPL obligations on LAPlayer or whether the runtime can be reduced to a compliant LGPL-only set.
+- [ ] Review whether the bundled Windows VLC modules impose GPL obligations on LAPlayer or whether the runtime can be reduced to a compliant LGPL-only set. The current workflow stages the full VLC archive; do not assume it is LGPL-only.
 - [ ] Confirm source-code availability/offer and relinking requirements with a qualified licensing reviewer.
 - [ ] Include final third-party notices with each public installer and on the release page.
 
