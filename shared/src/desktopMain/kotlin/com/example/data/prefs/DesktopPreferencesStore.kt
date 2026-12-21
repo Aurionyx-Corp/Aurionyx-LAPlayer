@@ -10,7 +10,7 @@ data class DesktopSettings(
     val customVlcDir: String? = null,
     val customFfmpegPath: String? = null,
     val libraryFolders: List<String> = emptyList(),
-    val theme: AppTheme = AppTheme.WATER_ON_SAND,
+    val theme: AppTheme = AppTheme.DEEP_OCEAN,
     val language: AppLanguage = AppLanguage.ENGLISH,
     val equalizerPresetName: String = "Flat",
     val equalizerGains10: List<Float> = EqualizerSpec.flatGains(),
