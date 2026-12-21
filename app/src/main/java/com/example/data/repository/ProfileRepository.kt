@@ -218,7 +218,8 @@ class ProfileRepository(
         // Profile preferences may be updated before authentication (or restored
         // from a backup). Never create an account here with a predictable fallback
         // password; registration and guest login are the only account-creation paths.
-        val existing = profileDao.getUserProfile(profile.email) ?: return@withContext
+        val existing = profileDao.getUserProfile(profile.email)
+            ?: throw IllegalStateException("Cannot restore profile because the active local profile no longer exists")
         val hash = existing.passwordHash
 
         val eqJson = JSONObject().apply {
