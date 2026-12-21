@@ -43,6 +43,7 @@ object WhisperModelManager {
         "https://huggingface.co/litert-community/whisper-tiny/resolve/main/whisper_tiny_30s_f32.tflite"
     const val DEFAULT_MODEL_FILE_NAME = "whisper-tiny.tflite"
     const val MODELS_DIR_NAME = "whisper_models"
+    private const val MAX_MODEL_FILE_BYTES = 512L * 1024L * 1024L
 
     private val _state = MutableStateFlow<WhisperModelState>(WhisperModelState.NotInstalled)
     val state: StateFlow<WhisperModelState> = _state.asStateFlow()
@@ -179,6 +180,9 @@ object WhisperModelManager {
             }
             val body = response.body ?: throw IllegalStateException("Empty download body")
             val totalBytes = body.contentLength()
+            if (totalBytes > MAX_MODEL_FILE_BYTES) {
+                throw IllegalArgumentException("Whisper model exceeds the 512 MiB safety limit")
+            }
             val digest = MessageDigest.getInstance("SHA-256")
             val buffer = ByteArray(16 * 1024)
             var downloaded = 0L
@@ -204,6 +208,9 @@ object WhisperModelManager {
                                 }
                             }
                         }
+                        if (downloaded + read > MAX_MODEL_FILE_BYTES) {
+                            throw IllegalArgumentException("Whisper model exceeds the 512 MiB safety limit")
+                        }
                         output.write(buffer, 0, read)
                         digest.update(buffer, 0, read)
                         downloaded += read
@@ -225,11 +232,10 @@ object WhisperModelManager {
                 throw IllegalArgumentException("Invalid TFLite header in downloaded file")
             }
 
-            if (targetFile.exists()) targetFile.delete()
-            if (!partFile.renameTo(targetFile)) {
-                partFile.copyTo(targetFile, overwrite = true)
-                partFile.delete()
+            if (downloaded == 0L || (totalBytes > 0L && downloaded != totalBytes)) {
+                throw IllegalArgumentException("Whisper model download was incomplete")
             }
+            replaceModelFileSafely(partFile, targetFile)
 
             val sha = digest.digest().joinToString("") { "%02x".format(it) }.take(16)
             PlayerPreferences(context.applicationContext).updateWhisperModelPath(targetFile.absolutePath)
@@ -243,6 +249,29 @@ object WhisperModelManager {
             onProgress(100)
             return ready
         }
+    }
+
+    /**
+     * Replace a model in the same directory while preserving the previous copy
+     * until the new file has been moved into place. If the move fails, restore
+     * the previous file rather than leaving the model path empty.
+     */
+    private fun replaceModelFileSafely(source: File, target: File) {
+        val previous = File(target.parentFile, "${target.name}.previous")
+        if (previous.exists() && !previous.delete()) {
+            throw IllegalStateException("Unable to clear the previous model backup")
+        }
+        val hadTarget = target.exists()
+        if (hadTarget && !target.renameTo(previous)) {
+            throw IllegalStateException("Unable to preserve the currently installed Whisper model")
+        }
+        if (!source.renameTo(target)) {
+            if (hadTarget && previous.exists() && !previous.renameTo(target)) {
+                throw IllegalStateException("Model replacement failed and the previous model could not be restored")
+            }
+            throw IllegalStateException("Unable to install the downloaded Whisper model")
+        }
+        if (previous.exists()) previous.delete()
     }
 
     suspend fun importLocalModel(
@@ -276,6 +305,9 @@ object WhisperModelManager {
                     while (true) {
                         val read = input.read(buffer)
                         if (read <= 0) break
+                        if (tempFile.length() + read > MAX_MODEL_FILE_BYTES) {
+                            throw IllegalArgumentException("Imported Whisper model exceeds the 512 MiB safety limit")
+                        }
                         output.write(buffer, 0, read)
                         digest.update(buffer, 0, read)
                     }
@@ -283,11 +315,10 @@ object WhisperModelManager {
                 }
             } ?: throw IllegalStateException("Unable to open selected .tflite model")
 
-            if (targetFile.exists()) targetFile.delete()
-            if (!tempFile.renameTo(targetFile)) {
-                tempFile.copyTo(targetFile, overwrite = true)
-                tempFile.delete()
+            if (!verifyFileHeader(tempFile) || tempFile.length() <= 1024L) {
+                throw IllegalArgumentException("Imported Whisper model is incomplete or invalid")
             }
+            replaceModelFileSafely(tempFile, targetFile)
 
             val sha = digest.digest().joinToString("") { "%02x".format(it) }.take(16)
             PlayerPreferences(context).updateWhisperModelPath(targetFile.absolutePath)
