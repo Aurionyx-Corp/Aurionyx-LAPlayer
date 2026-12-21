@@ -207,7 +207,7 @@ class PlayerPreferences(private val context: Context) {
                     if (it.isFinite()) EqualizerSpec.clampGain(it) else 0f
                 })
             )
-        }.distinctBy { it.name.lowercase() }.takeLast(100)
+        }.associateBy { it.name.lowercase() }.values.takeLast(100)
 
     private fun encodeCustomPresets(presets: List<EqualizerPreset>): String =
         JSONArray().apply {
