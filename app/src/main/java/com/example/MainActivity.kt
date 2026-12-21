@@ -59,6 +59,7 @@ import com.example.presentation.viewmodel.VideoPlayerViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 class MainActivity : FragmentActivity() {
 
     private val viewModel: PlayerViewModel by viewModels()
