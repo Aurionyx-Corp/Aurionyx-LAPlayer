@@ -123,12 +123,12 @@ class PinLockAndDropUiTest {
         drop.performTouchInput { swipeLeft() }
         drop.performTouchInput { swipeRight() }
         drop.performTouchInput { swipeUp() }
-        composeTestRule.mainClock.advanceTimeBy(100L)
 
         assertEquals(1, nextClicks)
         assertEquals(1, previousClicks)
         assertTrue(volumeDelta > 0f)
         composeTestRule.onNodeWithTag("dynamic_drop_volume_hud").assertIsDisplayed()
+        composeTestRule.mainClock.advanceTimeBy(100L)
 
         drop.performClick()
         composeTestRule.mainClock.advanceTimeBy(600L)
