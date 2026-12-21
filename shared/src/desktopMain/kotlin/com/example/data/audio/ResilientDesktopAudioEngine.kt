@@ -1,6 +1,7 @@
 package com.example.data.audio
 
 import com.example.data.prefs.DesktopPreferencesStore
+import com.example.data.prefs.DesktopSettings
 import com.example.data.runtime.DesktopNativeLocator
 import com.example.data.runtime.VlcProbeResult
 import com.example.domain.audio.AudioEngine
@@ -60,7 +61,7 @@ class ResilientDesktopAudioEngine(
         get() = delegate.capabilities.backendType
 
     init {
-        val prefs = preferencesStore.load()
+        val prefs = runCatching { preferencesStore.load() }.getOrElse { DesktopSettings() }
         _equalizerBands.value = EqualizerSpec.resampleTo10Bands(prefs.equalizerGains10)
         _preampDb.value = EqualizerSpec.clampPreamp(prefs.preampDb)
         _bassBoostPercent.value = prefs.bassBoostPercent
