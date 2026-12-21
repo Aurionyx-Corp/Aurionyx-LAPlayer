@@ -245,7 +245,7 @@ class PlayerPreferences(private val context: Context) {
                 isAudioReactiveEnabled = prefs[PreferencesKeys.AUDIO_REACTIVE_ENABLED] ?: true,
                 userProfile = UserProfile(
                     displayName = prefs[PreferencesKeys.USER_DISPLAY_NAME] ?: "Aurionyx User",
-                    email = prefs[PreferencesKeys.USER_EMAIL] ?: "cooolget06@gmail.com",
+                    email = prefs[PreferencesKeys.USER_EMAIL] ?: "",
                     avatarPreset = prefs[PreferencesKeys.USER_AVATAR_PRESET] ?: "neon_aurora",
                     avatarUri = prefs[PreferencesKeys.USER_AVATAR_URI],
                     isLoggedIn = prefs[PreferencesKeys.USER_IS_LOGGED_IN] ?: false
