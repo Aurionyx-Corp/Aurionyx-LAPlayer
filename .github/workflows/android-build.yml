@@ -72,10 +72,12 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Capture Android release dependency inventory
+        continue-on-error: true
+        timeout-minutes: 12
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew :app:dependencies --configuration releaseRuntimeClasspath \
+          ./gradlew --no-daemon --console=plain :app:dependencies --configuration releaseRuntimeClasspath \
             > "$RUNNER_TEMP/android-release-runtime-dependencies.txt"
 
       - name: Upload Android dependency inventory
