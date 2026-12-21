@@ -46,7 +46,7 @@ data class PlayerSettings(
     val crossfadeSeconds: Int = 3,
     val clarityMode: Boolean = false, // Clean audiophile path bypassing heavy DSP and clipping
     val autoDownloadCovers: Boolean = true, // Automatic iTunes cover art search & cache
-    val theme: AppTheme = AppTheme.WATER_ON_SAND,
+    val theme: AppTheme = AppTheme.DEEP_OCEAN,
     val language: AppLanguage = AppLanguage.RUSSIAN,
     val visualizerMode: VisualizerMode = VisualizerMode.LIQUID_WAVE,
     val isLiquidBackgroundEnabled: Boolean = true,
