@@ -37,7 +37,7 @@ This checklist is the release gate for Android and Windows. CI preview artifacts
 
 ## Current status
 
-- Automated test and package jobs are being run on the release-preparation branch.
+- Automated test and package jobs have been triggered on the release-preparation branch, but GitHub Actions has left repeated Android and Windows runs in `queued` state; no green result is available yet. Investigate runner availability/queueing before treating CI as verified.
 - Physical-device and Windows installation/upgrade validation have not yet been recorded.
 - Automatic database deletion and Room destructive-migration fallbacks have been removed from startup; migration SQL errors now fail visibly instead of being swallowed. The 4→5→6 migration chain was corrected so `noiseSuppressorEnabled` is added only once. This is safer for existing data, but only migrations 4→5→6 are currently defined; older supported schemas must be identified and tested before release.
 - Profile restore still applies Room, preferences, presets, and audio pins sequentially and is not atomic. It remains a release blocker until staged validation/rollback and failure-injection tests cover every restore stage.
