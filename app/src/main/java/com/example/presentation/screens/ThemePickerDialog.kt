@@ -94,7 +94,11 @@ fun ThemePickerDialog(
 ) {
     val colors = LocalLiquidColors.current
     val culturalThemes = remember { AppTheme.entries.filter { it.culturalLanguage != null } }
-    val signatureThemes = remember { AppTheme.entries.filter { it.culturalLanguage == null } }
+    val signatureThemes = remember {
+        AppTheme.entries
+            .filter { it.culturalLanguage == null }
+            .let { themes -> listOf(AppTheme.DEEP_OCEAN) + themes.filterNot { it == AppTheme.DEEP_OCEAN } }
+    }
 
     Dialog(
         onDismissRequest = onDismiss,

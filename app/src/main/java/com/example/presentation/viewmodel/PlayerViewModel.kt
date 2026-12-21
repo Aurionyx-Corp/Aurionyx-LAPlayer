@@ -117,7 +117,7 @@ data class PlayerUiState(
     val pitchSemitones: Float = 0.0f,
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val isShuffle: Boolean = false,
-    val theme: AppTheme = AppTheme.WATER_ON_SAND,
+    val theme: AppTheme = AppTheme.DEEP_OCEAN,
     val language: AppLanguage = AppLanguage.RUSSIAN,
     val visualizerMode: VisualizerMode = VisualizerMode.LIQUID_WAVE,
     val spectrumAmplitudes: List<Float> = List(20) { 0.1f },

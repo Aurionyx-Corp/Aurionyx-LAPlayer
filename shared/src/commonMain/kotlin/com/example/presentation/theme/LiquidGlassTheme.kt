@@ -618,7 +618,7 @@ fun ThemeColors.toLiquidColors(culturalStyle: CulturalStyle? = null): LiquidColo
 
 @Composable
 fun LiquidGlassTheme(
-    appTheme: AppTheme = AppTheme.WATER_ON_SAND,
+    appTheme: AppTheme = AppTheme.DEEP_OCEAN,
     language: AppLanguage = AppLanguage.RUSSIAN,
     adaptiveColors: ThemeColors? = null,
     isDarkPreferred: Boolean = isSystemInDarkTheme(),

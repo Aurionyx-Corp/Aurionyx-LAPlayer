@@ -49,7 +49,7 @@ data class PlayerSettings(
     val crossfadeSeconds: Int = 3,
     val clarityMode: Boolean = false, // Clean audiophile path bypassing heavy DSP and clipping
     val autoDownloadCovers: Boolean = true, // Automatic iTunes cover art search & cache
-    val theme: AppTheme = AppTheme.WATER_ON_SAND,
+    val theme: AppTheme = AppTheme.DEEP_OCEAN,
     val language: AppLanguage = AppLanguage.RUSSIAN,
     val visualizerMode: VisualizerMode = VisualizerMode.LIQUID_WAVE,
     val isLiquidBackgroundEnabled: Boolean = true,
@@ -202,7 +202,7 @@ class PlayerPreferences(private val context: Context) {
             }
             val preamp = EqualizerSpec.clampPreamp(prefs[PreferencesKeys.PREAMP_DB] ?: 0f)
 
-            val themeStr = prefs[PreferencesKeys.THEME] ?: AppTheme.WATER_ON_SAND.id
+            val themeStr = prefs[PreferencesKeys.THEME] ?: AppTheme.DEEP_OCEAN.id
             val theme = AppTheme.fromId(themeStr)
 
             val langCode = prefs[PreferencesKeys.LANGUAGE] ?: AppLanguage.RUSSIAN.code
