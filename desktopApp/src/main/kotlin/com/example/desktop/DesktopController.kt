@@ -272,15 +272,15 @@ class DesktopController {
     }
 
     fun setTheme(theme: AppTheme) {
-        updateSettings { it.copy(theme = theme) }
+        updateSettings({ it.copy(theme = theme) })
     }
 
     fun setLanguage(language: AppLanguage) {
-        updateSettings { it.copy(language = language) }
+        updateSettings({ it.copy(language = language) })
     }
 
     fun setShowInAppKeyboard(enabled: Boolean) {
-        updateSettings { it.copy(showInAppKeyboard = enabled) }
+        updateSettings({ it.copy(showInAppKeyboard = enabled) })
     }
 
     private fun updateSettings(
