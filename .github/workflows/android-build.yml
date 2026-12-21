@@ -6,6 +6,7 @@ on:
       - design/windows-hmos7-redesign
       - security/profile-and-backup-hardening
       - feature/al-keyboard-whisper-expressive
+      - fix/android-media3-lint-optin
   pull_request:
     branches:
       - main
