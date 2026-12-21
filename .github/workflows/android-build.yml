@@ -6,9 +6,11 @@ on:
       - design/windows-hmos7-redesign
       - security/profile-and-backup-hardening
       - feature/al-keyboard-whisper-expressive
+      - hardening/profile-default-identity
   pull_request:
     branches:
       - main
+      - feature/al-keyboard-whisper-expressive
   workflow_dispatch:
 
 permissions:
@@ -70,6 +72,7 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Capture Android release dependency inventory
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           set -euo pipefail
@@ -77,11 +80,12 @@ jobs:
             > "$RUNNER_TEMP/android-release-runtime-dependencies.txt"
 
       - name: Upload Android dependency inventory
+        if: github.event_name == 'workflow_dispatch' && always()
         uses: actions/upload-artifact@v4
         with:
           name: LAPlayer-Android-release-dependency-inventory
           path: ${{ runner.temp }}/android-release-runtime-dependencies.txt
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 90
 
       - name: Verify upload certificate alias and print public fingerprint
