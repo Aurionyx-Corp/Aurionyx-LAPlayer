@@ -11,6 +11,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/al-keyboard-whisper-expressive
   workflow_dispatch:
 
 permissions:
@@ -73,6 +74,7 @@ jobs:
 
       # This inventory is diagnostic only; it must never gate tests, lint or APK builds.
       - name: Capture Android release dependency inventory
+        if: github.event_name != 'pull_request'
         continue-on-error: true
         timeout-minutes: 12
         shell: bash
@@ -82,7 +84,7 @@ jobs:
             > "$RUNNER_TEMP/android-release-runtime-dependencies.txt"
 
       - name: Upload Android dependency inventory
-        if: always()
+        if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: LAPlayer-Android-release-dependency-inventory
