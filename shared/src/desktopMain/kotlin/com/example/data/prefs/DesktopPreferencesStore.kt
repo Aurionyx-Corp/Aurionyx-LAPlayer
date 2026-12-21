@@ -4,6 +4,10 @@ import com.example.domain.audio.EqualizerSpec
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.AppTheme
 import java.io.File
+import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.Properties
 
 data class DesktopSettings(
@@ -38,16 +42,23 @@ class DesktopPreferencesStore(
                 else -> System.getenv("XDG_CONFIG_HOME")?.takeIf { it.isNotBlank() }?.let(::File)
                     ?: File(System.getProperty("user.home"), ".config")
             }
-            return File(base, "LAPlayer").apply { mkdirs() }
+            return File(base, "LAPlayer")
         }
     }
 
     fun load(): DesktopSettings = synchronized(lock) {
-        if (!settingsFile.exists()) return@synchronized DesktopSettings()
-        val props = Properties()
-        runCatching {
-            settingsFile.inputStream().use { props.load(it) }
+        if (!Files.exists(settingsFile.toPath())) return@synchronized DesktopSettings()
+        if (!Files.isRegularFile(settingsFile.toPath())) {
+            throw IOException("LAPlayer settings path is not a regular file: $settingsFile")
         }
+
+        val props = Properties()
+        try {
+            settingsFile.inputStream().use { props.load(it) }
+        } catch (error: Exception) {
+            throw IOException("Unable to read LAPlayer settings from $settingsFile", error)
+        }
+
         val gains = props.getProperty("eq_gains", "")
             .split(',')
             .mapNotNull { it.trim().toFloatOrNull() }
@@ -76,6 +87,22 @@ class DesktopPreferencesStore(
         )
     }
 
+    fun resetToDefaultsPreservingBackup(): DesktopSettings = synchronized(lock) {
+        if (Files.exists(settingsFile.toPath())) {
+            if (!Files.isRegularFile(settingsFile.toPath())) {
+                throw IOException("Cannot back up the existing LAPlayer settings path: $settingsFile")
+            }
+            val backup = Files.createTempFile(configDir.toPath(), "settings-corrupt-", ".bak")
+            try {
+                Files.copy(settingsFile.toPath(), backup, StandardCopyOption.REPLACE_EXISTING)
+            } catch (error: Exception) {
+                runCatching { Files.deleteIfExists(backup) }
+                throw IOException("Unable to back up the unreadable LAPlayer settings file", error)
+            }
+        }
+        DesktopSettings().also(::save)
+    }
+
     fun update(transform: (DesktopSettings) -> DesktopSettings): DesktopSettings = synchronized(lock) {
         val updated = transform(load())
         save(updated)
@@ -83,7 +110,12 @@ class DesktopPreferencesStore(
     }
 
     fun save(settings: DesktopSettings) = synchronized(lock) {
-        configDir.mkdirs()
+        val directory = configDir.toPath()
+        Files.createDirectories(directory)
+        if (!Files.isDirectory(directory)) {
+            throw IOException("LAPlayer settings directory is unavailable: $configDir")
+        }
+
         val props = Properties().apply {
             settings.customVlcDir?.takeIf { it.isNotBlank() }?.let { setProperty("custom_vlc_dir", it) }
             settings.customFfmpegPath?.takeIf { it.isNotBlank() }?.let { setProperty("custom_ffmpeg_path", it) }
@@ -99,8 +131,32 @@ class DesktopPreferencesStore(
             setProperty("volume", settings.volume.coerceIn(0f, 1f).toString())
             setProperty("show_in_app_keyboard", settings.showInAppKeyboard.toString())
         }
-        runCatching {
-            settingsFile.outputStream().use { props.store(it, "LAPlayer Desktop Settings") }
+
+        var temporaryFile: java.nio.file.Path? = null
+        try {
+            temporaryFile = Files.createTempFile(directory, "settings-", ".tmp")
+            Files.newOutputStream(temporaryFile).use { output ->
+                props.store(output, "LAPlayer Desktop Settings")
+                output.flush()
+            }
+            try {
+                Files.move(
+                    temporaryFile,
+                    settingsFile.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING
+                )
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(
+                    temporaryFile,
+                    settingsFile.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING
+                )
+            }
+        } catch (error: Exception) {
+            throw IOException("Unable to save LAPlayer settings to $settingsFile", error)
+        } finally {
+            temporaryFile?.let { runCatching { Files.deleteIfExists(it) } }
         }
     }
 }

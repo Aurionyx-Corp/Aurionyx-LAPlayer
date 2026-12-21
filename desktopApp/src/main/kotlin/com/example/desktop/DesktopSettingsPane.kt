@@ -57,6 +57,24 @@ fun DesktopSettingsPane(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        controller.settingsError?.let { error ->
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp
+                )
+                if (controller.settingsRecoveryRequired) {
+                    OutlinedButton(onClick = controller::recoverSettings) {
+                        Text("Restore default settings (keep a backup)")
+                    }
+                }
+            }
+        }
+
         LiquidGlassCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),

@@ -1,6 +1,7 @@
 package com.example.data.runtime
 
 import com.example.data.prefs.DesktopPreferencesStore
+import com.example.data.prefs.DesktopSettings
 import com.example.domain.audio.EngineBackendType
 import com.example.domain.runtime.NativeRuntimeManager
 import com.example.domain.runtime.NativeRuntimeStatus
@@ -17,11 +18,11 @@ class DesktopNativeRuntimeManager(
 
     private var activeBackendOverride: EngineBackendType? = null
 
-    private val _status = MutableStateFlow(buildStatusSync(preferencesStore.load().let { it.customVlcDir to it.customFfmpegPath }))
+    private val _status = MutableStateFlow(buildStatusSync(runCatching { preferencesStore.load() }.getOrElse { DesktopSettings() }.let { it.customVlcDir to it.customFfmpegPath }))
     override val status: StateFlow<NativeRuntimeStatus> = _status.asStateFlow()
 
     override suspend fun probeRuntime(): NativeRuntimeStatus = withContext(Dispatchers.IO) {
-        val prefs = preferencesStore.load()
+        val prefs = runCatching { preferencesStore.load() }.getOrElse { DesktopSettings() }
         val vlc = DesktopNativeLocator.probeVlc(customDir = prefs.customVlcDir)
         val backend = onVlcRuntimeUpdated(vlc)
         activeBackendOverride = backend

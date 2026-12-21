@@ -61,7 +61,12 @@ class DesktopController {
     private val coverArtManager = DesktopAutoCoverArtManager()
     val batchConverter = DesktopFfmpegConverter(prefsStore)
 
-    var settings by mutableStateOf(prefsStore.load())
+    private val initialSettingsLoad = runCatching { prefsStore.load() }
+    var settings by mutableStateOf(initialSettingsLoad.getOrElse { DesktopSettings() })
+        private set
+    var settingsError by mutableStateOf(initialSettingsLoad.exceptionOrNull()?.message)
+        private set
+    var settingsRecoveryRequired by mutableStateOf(initialSettingsLoad.isFailure)
         private set
 
     var activeTab by mutableStateOf(DesktopTab.LIBRARY)
@@ -136,24 +141,32 @@ class DesktopController {
         pickFolderOnSwing("Select Music Folder") { selected ->
             if (!selected.isNullOrBlank()) {
                 val updatedFolders = (settings.libraryFolders + selected).distinct()
-                settings = prefsStore.update { it.copy(libraryFolders = updatedFolders) }
-                scanLibrary()
+                updateSettings({ it.copy(libraryFolders = updatedFolders) }) {
+                    scanLibrary()
+                }
             }
         }
     }
 
     fun removeMusicFolder(folder: String) {
         val updatedFolders = settings.libraryFolders.filterNot { it == folder }
-        settings = prefsStore.update { it.copy(libraryFolders = updatedFolders) }
-        scanLibrary()
+        updateSettings({ it.copy(libraryFolders = updatedFolders) }) {
+            scanLibrary()
+        }
     }
 
     fun pickAndConfigureVlcFolder() {
         pickFolderOnSwing("Select VLC Directory (containing libvlc.dll)") { selected ->
             if (!selected.isNullOrBlank()) {
                 scope.launch {
-                    runtimeManager.configureCustomVlcDirectory(selected)
-                    settings = prefsStore.load()
+                    try {
+                        runtimeManager.configureCustomVlcDirectory(selected)
+                        settings = prefsStore.load()
+                        settingsError = null
+                    } catch (error: Exception) {
+                        settingsError = error.message?.takeIf { it.isNotBlank() }
+                            ?: "Unable to save the VLC directory setting."
+                    }
                 }
             }
         }
@@ -163,8 +176,14 @@ class DesktopController {
         pickFileOrFolderOnSwing("Select FFmpeg Directory or ffmpeg.exe") { selected ->
             if (!selected.isNullOrBlank()) {
                 scope.launch {
-                    runtimeManager.configureCustomFfmpegPath(selected)
-                    settings = prefsStore.load()
+                    try {
+                        runtimeManager.configureCustomFfmpegPath(selected)
+                        settings = prefsStore.load()
+                        settingsError = null
+                    } catch (error: Exception) {
+                        settingsError = error.message?.takeIf { it.isNotBlank() }
+                            ?: "Unable to save the FFmpeg path setting."
+                    }
                 }
             }
         }
@@ -204,60 +223,98 @@ class DesktopController {
 
     fun setVolume(vol: Float) {
         val safe = vol.coerceIn(0f, 1f)
-        settings = prefsStore.update { it.copy(volume = safe) }
-        scope.launch { audioEngine.setVolume(safe) }
+        updateSettings({ it.copy(volume = safe) }) {
+            scope.launch { audioEngine.setVolume(safe) }
+        }
     }
 
     fun setGaplessEnabled(enabled: Boolean) {
-        settings = prefsStore.update { it.copy(gaplessEnabled = enabled) }
-        scope.launch { audioEngine.setGaplessEnabled(enabled) }
+        updateSettings({ it.copy(gaplessEnabled = enabled) }) {
+            scope.launch { audioEngine.setGaplessEnabled(enabled) }
+        }
     }
 
     fun setClarityMode(enabled: Boolean) {
-        settings = prefsStore.update { it.copy(clarityMode = enabled) }
-        scope.launch { audioEngine.setClarityMode(enabled) }
+        updateSettings({ it.copy(clarityMode = enabled) }) {
+            scope.launch { audioEngine.setClarityMode(enabled) }
+        }
     }
 
     fun setBassBoost(percent: Int) {
         val clamped = percent.coerceIn(0, 100)
-        settings = prefsStore.update { it.copy(bassBoostPercent = clamped) }
-        scope.launch { audioEngine.setBassBoost(clamped) }
+        updateSettings({ it.copy(bassBoostPercent = clamped) }) {
+            scope.launch { audioEngine.setBassBoost(clamped) }
+        }
     }
 
     fun setPreampDb(gainDb: Float) {
         val clamped = EqualizerSpec.clampPreamp(gainDb)
-        settings = prefsStore.update { it.copy(preampDb = clamped) }
-        scope.launch { audioEngine.setPreampDb(clamped) }
+        updateSettings({ it.copy(preampDb = clamped) }) {
+            scope.launch { audioEngine.setPreampDb(clamped) }
+        }
     }
 
     fun setBandGain(index: Int, gainDb: Float) {
         val mutable = EqualizerSpec.resampleTo10Bands(settings.equalizerGains10).toMutableList()
         if (index !in mutable.indices) return
         mutable[index] = EqualizerSpec.clampGain(gainDb)
-        settings = prefsStore.update {
+        updateSettings({
             it.copy(equalizerGains10 = mutable, equalizerPresetName = "Custom")
+        }) {
+            scope.launch { audioEngine.setEqualizerGains(mutable) }
         }
-        scope.launch { audioEngine.setEqualizerGains(mutable) }
     }
 
     fun applyPreset(preset: EqualizerPreset) {
         val norm = EqualizerSpec.resampleTo10Bands(preset.gains)
-        settings = prefsStore.update {
+        updateSettings({
             it.copy(equalizerPresetName = preset.name, equalizerGains10 = norm)
+        }) {
+            scope.launch { audioEngine.setEqualizerGains(norm) }
         }
-        scope.launch { audioEngine.setEqualizerGains(norm) }
     }
 
     fun setTheme(theme: AppTheme) {
-        settings = prefsStore.update { it.copy(theme = theme) }
+        updateSettings({ it.copy(theme = theme) })
     }
 
     fun setLanguage(language: AppLanguage) {
-        settings = prefsStore.update { it.copy(language = language) }
+        updateSettings({ it.copy(language = language) })
     }
 
     fun setShowInAppKeyboard(enabled: Boolean) {
-        settings = prefsStore.update { it.copy(showInAppKeyboard = enabled) }
+        updateSettings({ it.copy(showInAppKeyboard = enabled) })
+    }
+
+    fun recoverSettings() {
+        try {
+            settings = prefsStore.resetToDefaultsPreservingBackup()
+            settingsRecoveryRequired = false
+            settingsError = null
+            scanLibrary()
+        } catch (error: Exception) {
+            settingsError = error.message?.takeIf { it.isNotBlank() }
+                ?: "Unable to recover LAPlayer settings."
+        }
+    }
+
+    private fun updateSettings(
+        transform: (DesktopSettings) -> DesktopSettings,
+        afterPersisted: (DesktopSettings) -> Unit = {}
+    ) {
+        if (settingsRecoveryRequired) {
+            settingsError = "Restore default settings before changing preferences."
+            return
+        }
+        try {
+            val updated = prefsStore.update(transform)
+            settings = updated
+            settingsError = null
+            afterPersisted(updated)
+        } catch (error: Exception) {
+            settingsError = error.message?.takeIf { it.isNotBlank() }
+                ?: "Unable to save LAPlayer settings."
+        }
     }
 
     fun toggleConverterSelection(trackId: String) {
