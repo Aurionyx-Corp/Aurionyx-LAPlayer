@@ -7,7 +7,6 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DesktopPreferencesStorePersistenceTest {
@@ -23,7 +22,7 @@ class DesktopPreferencesStorePersistenceTest {
             assertEquals(0.42f, store.load().volume)
             assertEquals(listOf("C:/Music"), store.load().libraryFolders)
             assertTrue(Files.exists(configDir.resolve("settings.properties")))
-            assertEquals(0, Files.list(configDir).use { stream ->
+            assertEquals(0L, Files.list(configDir).use { stream ->
                 stream.filter { it.fileName.toString().endsWith(".tmp") }.count()
             })
         } finally {
@@ -63,7 +62,7 @@ class DesktopPreferencesStorePersistenceTest {
     }
 
     @Test
-    fun `failed replacement leaves existing settings target untouched`() {
+    fun `failed replacement leaves existing settings target untouched and cleans temporary file`() {
         val configDir = Files.createTempDirectory("laplayer_settings_replace_failure_")
         val settingsTarget = Files.createDirectory(configDir.resolve("settings.properties"))
         val sentinel = settingsTarget.resolve("preserve.txt")
@@ -74,8 +73,7 @@ class DesktopPreferencesStorePersistenceTest {
             }
 
             assertEquals("preserve", Files.readString(sentinel))
-            assertFalse(Files.exists(configDir.resolve("settings-")))
-            assertEquals(1L, Files.list(configDir).use { stream ->
+            assertEquals(0L, Files.list(configDir).use { stream ->
                 stream.filter { it.fileName.toString().endsWith(".tmp") }.count()
             })
         } finally {
