@@ -16,6 +16,18 @@ import org.junit.Test
 class CulturalThemeAndKeyboardTest {
 
     @Test
+    fun oceanGlass_isStableDefaultIdentityWithDeepOceanAccessiblePalette() {
+        assertEquals("deep_ocean", AppTheme.DEEP_OCEAN.id)
+        assertEquals("Ocean Glass", AppTheme.DEEP_OCEAN.displayName)
+
+        val colors = getThemeColors(AppTheme.DEEP_OCEAN)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF061B2B), colors.background)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF0B2A3D), colors.surface)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFFE7F7FA), colors.onBackground)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF63D9DE), colors.accent)
+    }
+
+    @Test
     fun eightCulturalThemes_mapOneToOneAcrossAllAppLanguagesWithDistinctPalettes() {
         val culturalThemes = AppTheme.entries.filter { it.culturalLanguage != null }
         assertEquals(8, culturalThemes.size)
