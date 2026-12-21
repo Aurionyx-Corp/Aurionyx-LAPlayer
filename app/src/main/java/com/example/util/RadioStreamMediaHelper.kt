@@ -24,6 +24,7 @@ import com.example.presentation.localization.AppStrings
  *
  * Keeps LiquidAudioEngine and its DSP chain untouched.
  */
+@androidx.media3.common.util.UnstableApi
 object RadioStreamMediaHelper {
 
     private const val TAG = "RadioStreamMediaHelper"
