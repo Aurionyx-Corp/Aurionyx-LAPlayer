@@ -33,7 +33,7 @@ sealed interface WhisperModelState {
 object WhisperModelManager {
 
     val WHISPER_TINY_MIRROR_URLS = listOf(
-        "https://huggingface.co/litert-community/whisper-tiny/resolve/main/whisper_tiny_30s_f32.tflite",
+        "https://huggingface.co/litert-community/whisper-tiny/resolve/d92f0ee/whisper_tiny_30s_f32.tflite",
         "https://huggingface.co/cik009/whisper/resolve/main/whisper-tiny.tflite",
         "https://raw.githubusercontent.com/moonshine-ai/openai-whisper/main/models/whisper-tiny.tflite",
         "https://raw.githubusercontent.com/usefulsensors/openai-whisper/main/models/whisper-tiny.tflite"
@@ -44,6 +44,8 @@ object WhisperModelManager {
     const val DEFAULT_MODEL_FILE_NAME = "whisper-tiny.tflite"
     const val MODELS_DIR_NAME = "whisper_models"
     private const val MAX_MODEL_FILE_BYTES = 512L * 1024L * 1024L
+    // SHA-256 published by the verified LiteRT Community model revision d92f0ee.
+    private const val EXPECTED_MODEL_SHA256 = "0c8f0e2a1855909a0c027b4ac3c586fdd299e2b47bf1a4fdab51191bca1e0e89"
 
     private val _state = MutableStateFlow<WhisperModelState>(WhisperModelState.NotInstalled)
     val state: StateFlow<WhisperModelState> = _state.asStateFlow()
@@ -235,9 +237,15 @@ object WhisperModelManager {
             if (downloaded == 0L || (totalBytes > 0L && downloaded != totalBytes)) {
                 throw IllegalArgumentException("Whisper model download was incomplete")
             }
+            val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            if (!actualSha256.equals(EXPECTED_MODEL_SHA256, ignoreCase = true)) {
+                partFile.delete()
+                throw IllegalArgumentException("Whisper model SHA-256 verification failed")
+            }
+
             replaceModelFileSafely(partFile, targetFile)
 
-            val sha = digest.digest().joinToString("") { "%02x".format(it) }.take(16)
+            val sha = actualSha256.take(16)
             PlayerPreferences(context.applicationContext).updateWhisperModelPath(targetFile.absolutePath)
             val ready = WhisperModelState.Ready(
                 modelName = targetFile.name,
