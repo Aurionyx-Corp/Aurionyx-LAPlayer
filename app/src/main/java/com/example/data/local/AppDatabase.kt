@@ -55,7 +55,6 @@ abstract class AppDatabase : RoomDatabase() {
                         `equalizerPresetsJson` TEXT NOT NULL DEFAULT '{}',
                         `playlistsJson` TEXT NOT NULL DEFAULT '[]',
                         `favoritesJson` TEXT NOT NULL DEFAULT '[]',
-                        `noiseSuppressorEnabled` INTEGER NOT NULL DEFAULT 0,
                         `createdAt` INTEGER NOT NULL DEFAULT 0,
                         PRIMARY KEY(`email`)
                     )
