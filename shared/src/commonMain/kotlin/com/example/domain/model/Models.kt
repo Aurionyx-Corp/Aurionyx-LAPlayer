@@ -9,7 +9,7 @@ enum class AppTheme(
     val culturalLanguage: AppLanguage? = null
 ) {
     WATER_ON_SAND("water_on_sand", "Water on Sand", "Calm Liquid"),
-    DEEP_OCEAN("deep_ocean", "Deep Ocean", "Serene"),
+    DEEP_OCEAN("deep_ocean", "Ocean Glass", "Abyssal Calm"),
     COFFEE_CREAM("coffee_cream", "Coffee & Cream", "Warm Cozy"),
     WINE_ROSE("wine_rose", "Wine & Rose", "Rich Velvet"),
     MINT_WATER("mint_water", "Mint & Water", "Fresh Pure"),
