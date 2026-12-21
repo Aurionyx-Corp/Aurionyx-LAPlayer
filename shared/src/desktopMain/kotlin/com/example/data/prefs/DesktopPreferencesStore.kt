@@ -19,6 +19,8 @@ data class DesktopSettings(
     val clarityMode: Boolean = false,
     val gaplessEnabled: Boolean = true,
     val volume: Float = 0.85f,
+    val speed: Float = 1.0f,
+    val pitchSemitones: Float = 0f,
     val showInAppKeyboard: Boolean = false
 )
 
@@ -72,6 +74,10 @@ class DesktopPreferencesStore(
             clarityMode = props.getProperty("clarity_mode", "false").toBoolean(),
             gaplessEnabled = props.getProperty("gapless_enabled", "true").toBoolean(),
             volume = (props.getProperty("volume", "0.85")?.toFloatOrNull() ?: 0.85f).coerceIn(0f, 1f),
+            speed = (props.getProperty("speed", "1.0")?.toFloatOrNull() ?: 1.0f)
+                .takeIf { it.isFinite() }?.coerceIn(0.25f, 3.0f) ?: 1.0f,
+            pitchSemitones = (props.getProperty("pitch_semitones", "0")?.toFloatOrNull() ?: 0f)
+                .takeIf { it.isFinite() }?.coerceIn(-12f, 12f) ?: 0f,
             showInAppKeyboard = props.getProperty("show_in_app_keyboard", "false").toBoolean()
         )
     }
@@ -97,6 +103,8 @@ class DesktopPreferencesStore(
             setProperty("clarity_mode", settings.clarityMode.toString())
             setProperty("gapless_enabled", settings.gaplessEnabled.toString())
             setProperty("volume", settings.volume.coerceIn(0f, 1f).toString())
+            setProperty("speed", settings.speed.takeIf { it.isFinite() }?.coerceIn(0.25f, 3.0f)?.toString() ?: "1.0")
+            setProperty("pitch_semitones", settings.pitchSemitones.takeIf { it.isFinite() }?.coerceIn(-12f, 12f)?.toString() ?: "0")
             setProperty("show_in_app_keyboard", settings.showInAppKeyboard.toString())
         }
         runCatching {

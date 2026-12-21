@@ -359,6 +359,49 @@ fun DesktopLibraryPane(
                         )
                     }
 
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(strings.speed, color = colors.textPrimary, fontSize = 12.sp)
+                                Text(
+                                    text = "${"%.2f".format(java.util.Locale.US, controller.settings.speed)}x",
+                                    color = colors.accentCyan,
+                                    fontSize = 12.sp
+                                )
+                            }
+                            LiquidSlider(
+                                value = controller.settings.speed,
+                                onValueChange = controller::setSpeed,
+                                valueRange = 0.25f..3.0f,
+                                activeBrush = Brush.horizontalGradient(listOf(colors.primary, colors.accentCyan)),
+                                modifier = Modifier.fillMaxWidth().testTag("desktop_speed_slider")
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(strings.pitch, color = colors.textPrimary, fontSize = 12.sp)
+                                Text(
+                                    text = "${controller.settings.pitchSemitones.toInt()} ${strings.semitones}",
+                                    color = colors.accentCyan,
+                                    fontSize = 12.sp
+                                )
+                            }
+                            LiquidSlider(
+                                value = controller.settings.pitchSemitones,
+                                onValueChange = controller::setPitch,
+                                valueRange = -12f..12f,
+                                activeBrush = Brush.horizontalGradient(listOf(colors.primary, colors.accentCyan)),
+                                modifier = Modifier.fillMaxWidth().testTag("desktop_pitch_slider")
+                            )
+                        }
+                    }
+
                     engineState.errorMessage?.takeIf { it.isNotBlank() }?.let { err ->
                         Text(
                             text = err,

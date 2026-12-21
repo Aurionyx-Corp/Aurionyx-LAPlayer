@@ -67,6 +67,8 @@ class ResilientDesktopAudioEngine(
         currentVolume = prefs.volume
         currentGapless = prefs.gaplessEnabled
         currentClarity = prefs.clarityMode
+        currentSpeed = prefs.speed
+        currentPitch = prefs.pitchSemitones
 
         val initialVlc = DesktopNativeLocator.probeVlc(customDir = prefs.customVlcDir)
         delegate = createDelegateForProbe(initialVlc)

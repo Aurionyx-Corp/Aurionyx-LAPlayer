@@ -175,6 +175,23 @@ class DesktopController {
         scope.launch { audioEngine.setVolume(safe) }
     }
 
+    fun setSpeed(speed: Float) {
+        setSpeedAndPitch(speed, settings.pitchSemitones)
+    }
+
+    fun setPitch(semitones: Float) {
+        setSpeedAndPitch(settings.speed, semitones)
+    }
+
+    private fun setSpeedAndPitch(speed: Float, pitchSemitones: Float) {
+        val safeSpeed = (if (speed.isFinite()) speed else 1.0f).coerceIn(0.25f, 3.0f)
+        val safePitch = (if (pitchSemitones.isFinite()) pitchSemitones else 0f).coerceIn(-12f, 12f)
+        settings = prefsStore.update {
+            it.copy(speed = safeSpeed, pitchSemitones = safePitch)
+        }
+        scope.launch { audioEngine.setSpeedAndPitch(safeSpeed, safePitch) }
+    }
+
     fun setGaplessEnabled(enabled: Boolean) {
         settings = prefsStore.update { it.copy(gaplessEnabled = enabled) }
         scope.launch { audioEngine.setGaplessEnabled(enabled) }
