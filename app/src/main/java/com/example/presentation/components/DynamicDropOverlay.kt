@@ -587,26 +587,27 @@ fun DynamicDropOverlay(
 
             }
 
-            AnimatedVisibility(
-                visible = isVolumeHudVisible && !isExpanded,
-                enter = fadeIn(),
-                exit = fadeOut(),
+        }
+
+        AnimatedVisibility(
+            visible = isVolumeHudVisible && !isExpanded,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = animatedHeight + 4.dp)
+        ) {
+            Text(
+                text = "${(displayedVolume * 100).roundToInt()}%",
+                color = titaniumHighlight,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .offset(y = animatedHeight + 4.dp)
-            ) {
-                Text(
-                    text = "${(displayedVolume * 100).roundToInt()}%",
-                    color = titaniumHighlight,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xDD10141D))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                        .testTag("dynamic_drop_volume_hud")
-                )
-            }
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xDD10141D))
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                    .testTag("dynamic_drop_volume_hud")
+            )
         }
     }
 }
