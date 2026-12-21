@@ -87,6 +87,22 @@ class DesktopPreferencesStore(
         )
     }
 
+    fun resetToDefaultsPreservingBackup(): DesktopSettings = synchronized(lock) {
+        if (Files.exists(settingsFile.toPath())) {
+            if (!Files.isRegularFile(settingsFile.toPath())) {
+                throw IOException("Cannot back up the existing LAPlayer settings path: $settingsFile")
+            }
+            val backup = Files.createTempFile(configDir.toPath(), "settings-corrupt-", ".bak")
+            try {
+                Files.copy(settingsFile.toPath(), backup, StandardCopyOption.REPLACE_EXISTING)
+            } catch (error: Exception) {
+                runCatching { Files.deleteIfExists(backup) }
+                throw IOException("Unable to back up the unreadable LAPlayer settings file", error)
+            }
+        }
+        DesktopSettings().also(::save)
+    }
+
     fun update(transform: (DesktopSettings) -> DesktopSettings): DesktopSettings = synchronized(lock) {
         val updated = transform(load())
         save(updated)
