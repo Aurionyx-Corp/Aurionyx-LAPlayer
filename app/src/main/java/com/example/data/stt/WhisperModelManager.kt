@@ -129,7 +129,8 @@ object WhisperModelManager {
         context: Context,
         urls: List<String>,
         client: OkHttpClient = downloadClient,
-        onProgress: (Int) -> Unit = {}
+        onProgress: (Int) -> Unit = {},
+        expectedSha256: String = EXPECTED_MODEL_SHA256
     ): Result<WhisperModelState.Ready> = withContext(Dispatchers.IO) {
         _state.value = WhisperModelState.Downloading(0)
         onProgress(0)
@@ -148,7 +149,8 @@ object WhisperModelManager {
                     modelUrl = url,
                     partFile = partFile,
                     targetFile = targetFile,
-                    onProgress = onProgress
+                    onProgress = onProgress,
+                    expectedSha256 = expectedSha256
                 )
                 return@withContext Result.success(ready)
             } catch (t: Throwable) {
@@ -170,7 +172,8 @@ object WhisperModelManager {
         modelUrl: String,
         partFile: File,
         targetFile: File,
-        onProgress: (Int) -> Unit
+        onProgress: (Int) -> Unit,
+        expectedSha256: String
     ): WhisperModelState.Ready {
         val request = Request.Builder()
             .url(modelUrl)
@@ -238,7 +241,7 @@ object WhisperModelManager {
                 throw IllegalArgumentException("Whisper model download was incomplete")
             }
             val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
-            if (!actualSha256.equals(EXPECTED_MODEL_SHA256, ignoreCase = true)) {
+            if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
                 partFile.delete()
                 throw IllegalArgumentException("Whisper model SHA-256 verification failed")
             }
