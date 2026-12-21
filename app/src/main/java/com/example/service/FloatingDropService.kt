@@ -1,3 +1,5 @@
+@file:OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package com.example.service
 
 import android.app.NotificationChannel
@@ -81,6 +83,7 @@ private class ServiceLifecycleOwner : LifecycleOwner, ViewModelStoreOwner, Saved
     }
 }
 
+@androidx.media3.common.util.UnstableApi
 class FloatingDropService : Service() {
 
     companion object {
