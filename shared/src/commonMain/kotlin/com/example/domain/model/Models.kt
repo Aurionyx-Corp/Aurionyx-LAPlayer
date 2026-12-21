@@ -39,7 +39,7 @@ enum class AppTheme(
 
     companion object {
         fun fromId(id: String): AppTheme {
-            return entries.find { it.id.equals(id, ignoreCase = true) } ?: WATER_ON_SAND
+            return entries.find { it.id.equals(id, ignoreCase = true) } ?: DEEP_OCEAN
         }
     }
 }
