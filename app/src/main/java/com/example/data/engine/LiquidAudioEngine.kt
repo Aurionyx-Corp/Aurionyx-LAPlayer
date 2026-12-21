@@ -38,6 +38,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.math.pow
 import kotlin.math.sin
 
+@androidx.media3.common.util.UnstableApi
 class LiquidAudioEngine private constructor(private val context: Context) {
 
     companion object {
