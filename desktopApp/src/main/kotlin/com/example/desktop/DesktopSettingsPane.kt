@@ -58,12 +58,21 @@ fun DesktopSettingsPane(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         controller.settingsError?.let { error ->
-            Text(
-                text = error,
-                color = MaterialTheme.colorScheme.error,
-                fontSize = 12.sp,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp
+                )
+                if (controller.settingsRecoveryRequired) {
+                    OutlinedButton(onClick = controller::recoverSettings) {
+                        Text("Restore default settings (keep a backup)")
+                    }
+                }
+            }
         }
 
         LiquidGlassCard(
