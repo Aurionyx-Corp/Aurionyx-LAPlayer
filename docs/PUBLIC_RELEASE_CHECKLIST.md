@@ -21,7 +21,7 @@ This checklist is the release gate for Android and Windows. CI preview artifacts
 - [ ] Upgrade over the previous signed LAPlayer installation without uninstalling; verify the package ID and signing certificate match.
 - [ ] Verify playback, pause/resume, seek, queue, background playback, notification controls, and media permissions.
 - [ ] Verify profile creation, login, PIN/biometric lock, encrypted export, import, and recovery from an invalid backup.
-- [ ] Verify Room database upgrade from every supported previous schema without data loss; explicitly review `ensureCleanV5Database` and destructive migration fallback before release.
+- [ ] Verify Room database upgrade from every supported previous schema without data loss; the current code only defines migrations 4→5→6, so confirm the minimum supported on-disk schema and add tested paths for any older supported version.
 - [ ] Make profile restore atomic or implement verified rollback across profile, preferences, presets, playlists/favorites, and audio pins; test injected failures at each restore stage.
 - [ ] Verify ALKeyboard and Whisper with the exact packaged model and real microphone input; confirm model download/import and offline behavior.
 - [ ] Verify cover lookup, translation, and all network-dependent features with cleartext traffic disabled.
@@ -39,7 +39,8 @@ This checklist is the release gate for Android and Windows. CI preview artifacts
 
 - Automated test and package jobs are being run on the release-preparation branch.
 - Physical-device and Windows installation/upgrade validation have not yet been recorded.
-- Profile restore currently applies multiple stores sequentially and is not atomic; database initialization also contains a one-time database deletion path and destructive migration fallbacks. Both require explicit upgrade/data-preservation review and failure-injection tests before release.
+- Automatic database deletion and Room destructive-migration fallbacks have been removed from startup; migration SQL errors now fail visibly instead of being swallowed. The 4→5→6 migration chain was corrected so `noiseSuppressorEnabled` is added only once. This is safer for existing data, but only migrations 4→5→6 are currently defined; older supported schemas must be identified and tested before release.
+- Profile restore still applies Room, preferences, presets, and audio pins sequentially and is not atomic. It remains a release blocker until staged validation/rollback and failure-injection tests cover every restore stage.
 - The PR branch still diverges from `main`; reconcile the remaining three commits and resolve GitHub's mergeability conflict before merge.
 - Whisper download authenticity is now pinned to the published SHA-256 for LiteRT Community revision `d92f0ee`; real-device inference and offline behavior still require testing.
 - VLC and FFmpeg redistribution/license obligations must be checked against the exact binaries packaged.
