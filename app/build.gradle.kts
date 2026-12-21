@@ -56,7 +56,7 @@ android {
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   lint {
-    abortOnError = false
+    abortOnError = true
   }
   dependenciesInfo {
     includeInApk = false
