@@ -12,6 +12,17 @@ The project pins `dev.ffmpegkit-maintained:ffmpeg-kit-audio:8.1.7` in `gradle/li
 
 Reference: https://central.sonatype.com/artifact/dev.ffmpegkit-maintained/ffmpeg-kit-audio/8.1.7
 
+## Android: Whisper Tiny model
+
+The default Whisper Tiny model is sourced from the LiteRT Community Hugging Face repository at immutable revision `d92f0ee`.
+
+- The model repository identifies the model as Apache-2.0 licensed.
+- The published SHA-256 for `whisper_tiny_30s_f32.tflite` is `0c8f0e2a1855909a0c027b4ac3c586fdd299e2b47bf1a4fdab51191bca1e0e89`.
+- LAPlayer now pins the download URL to that revision and rejects a downloaded model whose SHA-256 does not match.
+- Include the Apache-2.0 license and applicable model attribution/notices with the distributed app if the model is bundled or otherwise redistributed. If downloaded by users, make the license/attribution available in-app and in the project notices.
+
+Reference: https://huggingface.co/litert-community/whisper-tiny/blob/d92f0ee/whisper_tiny_30s_f32.tflite
+
 ## Windows: VLC runtime
 
 The Windows workflow downloads and stages the VLC 3.0.24 win64 ZIP into the application resources.
