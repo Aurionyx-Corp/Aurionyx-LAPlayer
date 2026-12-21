@@ -338,7 +338,7 @@ fun SupportScreenDialog(
                                     append(messageText)
                                     if (attachLogs) {
                                         append("\n\n--- Diagnostic Info ---\n")
-                                        append("App: LAPlayer v$appVersion (Aurionyx)\n")
+                                        append("App: LAPlayer v$appVersion (Aurionyx Corporation)\n")
                                         append("Device: $deviceModel\n")
                                         append("OS: $androidVersion\n")
                                     }
@@ -366,7 +366,7 @@ fun SupportScreenDialog(
                                     append(messageText.ifBlank { strings.supportDefaultBody })
                                     if (attachLogs) {
                                         append("\n\n--- Diagnostic Info ---\n")
-                                        append("App: LAPlayer v$appVersion (Aurionyx)\n")
+                                        append("App: LAPlayer v$appVersion (Aurionyx Corporation)\n")
                                         append("Device: $deviceModel\n")
                                         append("OS: $androidVersion\n")
                                     }
