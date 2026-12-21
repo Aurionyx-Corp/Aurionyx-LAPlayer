@@ -39,6 +39,7 @@ This checklist is the release gate for Android and Windows. CI preview artifacts
 
 ## Current status
 
+- Android workflow now captures the `releaseRuntimeClasspath` dependency tree as a 90-day artifact; Windows workflow now generates a per-file VLC runtime manifest with SHA-256 and uploads it for 90 days. These audit artifacts are not yet available because GitHub Actions jobs remain queued.
 - Automated test and package jobs have been triggered on the release-preparation branch, but GitHub Actions has left repeated Android and Windows runs in `queued` state; no green result is available yet. Investigate runner availability/queueing before treating CI as verified.
 - Physical-device and Windows installation/upgrade validation have not yet been recorded.
 - Automatic database deletion and Room destructive-migration fallbacks have been removed from startup; migration SQL errors now fail visibly instead of being swallowed. Migration SQL was aligned with Room entity columns: 4→5 creates the v5 profile table without SQLite defaults, and 5→6 rebuilds the profile table while preserving rows and adding `noiseSuppressorEnabled`, then creates `audio_pins`. These changes still require an actual Room migration/schema-validation test before release. Only migrations 4→5→6 are defined; older supported schemas must be identified and tested.
