@@ -1983,7 +1983,6 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                                 equalizerGains = backup.equalizerGains,
                                 noiseSuppressorEnabled = backup.noiseSuppressorEnabled,
                                 softwareNoiseReductionLevel = backup.softwareNoiseReductionLevel,
-                                customMusicFolders = backup.customMusicFolders
                             )
                         }
                     }
