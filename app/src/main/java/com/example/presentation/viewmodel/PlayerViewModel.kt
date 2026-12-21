@@ -1898,58 +1898,95 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
             val result = ProfileBackupManager.importProfile(app, fileUri, passphrase)
             result.onSuccess { backup ->
                 try {
-                    // 1. Restore profile data without importing authentication state.
-                    // Only the currently active local session may remain authenticated,
-                    // and only when the backup belongs to that same account.
+                    // Keep the active local account/session. A portable backup must never
+                    // overwrite authentication credentials or switch the active profile.
                     val activeProfileKey = profileRepository.getActiveEmail()
+                        ?.takeIf { it.isNotBlank() }
+                        ?: _uiState.value.userProfile.email
                     val currentLocalProfile = _uiState.value.userProfile
                     val restoredProfile = backup.userProfile.copy(
-                        // A portable backup restores profile presentation/data, never account identity.
-                        // Keep the device's current local profile key and authenticated session.
-                        email = activeProfileKey ?: currentLocalProfile.email,
+                        email = activeProfileKey,
                         isLoggedIn = currentLocalProfile.isLoggedIn
                     )
-                    updateUserProfile(restoredProfile)
 
-                    // 2. Settings + Engine (marshal engine updates safely onto Main)
-                    withContext(Dispatchers.Main) {
-                        setTheme(backup.theme)
-                        setLanguage(backup.language)
-                        toggleClarityMode(backup.clarityMode)
-                        toggleAutoDownloadCovers(backup.autoDownloadCovers)
-                        setVisualizerMode(backup.visualizerMode)
-                        toggleLiquidBackground(backup.isLiquidBackgroundEnabled)
-                        toggleAudioReactiveBackground(backup.isAudioReactiveEnabled)
-                        setVolume(backup.volume)
-                        setSpeed(backup.speed)
-                        setPitch(backup.pitch)
-                        setBassBoost(backup.bassBoost)
-                        setVirtualizer(backup.virtualizer)
-                        setReplayGain(backup.replayGain)
-                        setCrossfadeSeconds(backup.crossfadeSeconds)
-                    }
+                    // Persist each preference synchronously from this import coroutine.
+                    // Do not call UI setters here: those launch detached coroutines and can
+                    // make the import report success before persistence has completed.
+                    preferences.updateUserProfile(restoredProfile)
+                    profileRepository.saveProfile(restoredProfile)
+                    preferences.updateTheme(backup.theme)
+                    preferences.updateUiStyle(backup.uiStyle)
+                    preferences.updateLanguage(backup.language)
+                    preferences.updateClarityMode(backup.clarityMode)
+                    preferences.updateAutoDownloadCovers(backup.autoDownloadCovers)
+                    preferences.updateVisualizerMode(backup.visualizerMode)
+                    preferences.updateLiquidBackground(backup.isLiquidBackgroundEnabled)
+                    preferences.updateAudioReactiveBackground(backup.isAudioReactiveEnabled)
+                    preferences.updateVolume(backup.volume)
+                    preferences.updateSpeedAndPitch(backup.speed, backup.pitch)
+                    preferences.updateEffects(
+                        backup.bassBoost,
+                        backup.virtualizer,
+                        backup.replayGain,
+                        backup.crossfadeSeconds
+                    )
+                    preferences.updatePreampDb(backup.preampDb)
+                    preferences.updateEqualizer(backup.equalizerPreset, backup.equalizerGains)
+                    preferences.updateNoiseSuppressorEnabled(backup.noiseSuppressorEnabled)
+                    preferences.updateSoftwareNoiseReductionLevel(backup.softwareNoiseReductionLevel)
+                    preferences.setCustomMusicFolders(backup.customMusicFolders)
 
-                    // 3. Custom Presets
-                    if (backup.customPresets.isNotEmpty()) {
-                        _customPresets.update { current ->
-                            val map = (current + backup.customPresets).associateBy { it.name }
-                            map.values.toList()
-                        }
+                    // Presets, playlists, favorites, and Audio Pins intentionally use
+                    // MERGE semantics in this release candidate. Empty backup collections
+                    // do not delete existing local content. The UI must disclose this.
+                    _customPresets.update { current ->
+                        (current + backup.customPresets).associateBy { it.name }.values.toList()
                     }
-                    withContext(Dispatchers.Main) {
-                        setPreampDb(backup.preampDb)
-                        setEqualizerPreset(backup.equalizerPreset)
-                    }
-
-                    // 4. Custom Folders
-                    if (backup.customMusicFolders.isNotEmpty()) {
-                        preferences.setCustomMusicFolders(backup.customMusicFolders)
-                    }
-
-                    // 5. Playlists & Favorites
                     val plData = backup.playlists.map { Pair(it.name, it.trackUris) }
                     repository.restorePlaylistsAndFavorites(plData, backup.favoriteTrackUris)
                     audioPinRepository.restorePins(backup.audioPins)
+
+                    // Apply the persisted settings to the live engine and UI only after
+                    // all awaited persistence operations above have completed.
+                    withContext(Dispatchers.Main) {
+                        runCatching { engine.setVolume(backup.volume) }
+                        runCatching { engine.setSpeedAndPitch(backup.speed, backup.pitch) }
+                        runCatching { engine.setClarityMode(backup.clarityMode) }
+                        runCatching { engine.setPreampDb(backup.preampDb) }
+                        runCatching { engine.applyEqualizerGains(backup.equalizerGains) }
+                        runCatching { engine.setBassBoost(backup.bassBoost) }
+                        runCatching { engine.setVirtualizer(backup.virtualizer) }
+                        runCatching { engine.setNoiseSuppressorEnabled(backup.noiseSuppressorEnabled) }
+                        runCatching { engine.setSoftwareNoiseReductionLevel(backup.softwareNoiseReductionLevel) }
+                        engine.replayGainEnabled = backup.replayGain
+                        engine.crossfadeSeconds = backup.crossfadeSeconds
+                        _uiState.update {
+                            it.copy(
+                                userProfile = restoredProfile,
+                                theme = backup.theme,
+                                uiStyle = backup.uiStyle,
+                                language = backup.language,
+                                clarityMode = backup.clarityMode,
+                                autoDownloadCovers = backup.autoDownloadCovers,
+                                visualizerMode = backup.visualizerMode,
+                                isLiquidBackgroundEnabled = backup.isLiquidBackgroundEnabled,
+                                isAudioReactiveEnabled = backup.isAudioReactiveEnabled,
+                                volume = backup.volume,
+                                speed = backup.speed,
+                                pitchSemitones = backup.pitch,
+                                bassBoost = backup.bassBoost,
+                                virtualizer = backup.virtualizer,
+                                replayGain = backup.replayGain,
+                                crossfadeSeconds = backup.crossfadeSeconds,
+                                preampDb = backup.preampDb,
+                                equalizerPreset = backup.equalizerPreset,
+                                equalizerGains = backup.equalizerGains,
+                                noiseSuppressorEnabled = backup.noiseSuppressorEnabled,
+                                softwareNoiseReductionLevel = backup.softwareNoiseReductionLevel,
+                                customMusicFolders = backup.customMusicFolders
+                            )
+                        }
+                    }
 
                     val summary = String.format(s().restoredBackupSummary, backup.playlists.size, backup.customPresets.size)
                     withContext(Dispatchers.Main) {
