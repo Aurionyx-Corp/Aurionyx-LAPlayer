@@ -72,6 +72,14 @@ jobs:
           ./gradlew :app:dependencies --configuration releaseRuntimeClasspath \
             > "$RUNNER_TEMP/android-release-runtime-dependencies.txt"
 
+      - name: Verify upload certificate alias and print public fingerprint
+        if: github.event_name != 'pull_request'
+shell: bash
+        run: |
+          set -euo pipefail
+          keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias upload \\
+            | grep -E 'Alias name:|SHA256:'
+
       - name: Run Android unit tests
         run: ./gradlew :app:testDebugUnitTest
 
