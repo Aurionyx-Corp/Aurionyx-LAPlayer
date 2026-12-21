@@ -107,3 +107,10 @@ Android's current screen tree additionally contains dedicated `RadioScreen`, `Vi
 ## CI queue observation
 
 The latest Android and Windows workflow runs for the Ocean Glass change were still queued when checked. Several intermediate runs were cancelled by workflow concurrency as newer commits superseded them. No passing CI result for the current Ocean Glass head is claimed.
+
+
+## Product-facing branding consistency
+
+- Replaced the all-caps legacy brand in the Windows desktop header with `Aurionyx Corporation` and title-case product wording.
+- Updated Android support diagnostics so generated support reports identify the publisher as `Aurionyx Corporation`.
+- Android application ID remains unchanged by design to preserve upgrade compatibility; this is a technical package identifier, not user-facing branding.
