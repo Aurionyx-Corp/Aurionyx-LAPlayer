@@ -80,4 +80,25 @@ class DesktopPreferencesStorePersistenceTest {
             configDir.toFile().deleteRecursively()
         }
     }
+
+    @Test
+    fun `reset preserves damaged settings as a backup before writing defaults`() {
+        val configDir = Files.createTempDirectory("laplayer_settings_recovery_")
+        val settingsFile = configDir.resolve("settings.properties")
+        val corruptContent = "broken=\\uZZZZ"
+        try {
+            Files.writeString(settingsFile, corruptContent)
+            val recovered = DesktopPreferencesStore(configDir.toFile()).resetToDefaultsPreservingBackup()
+
+            assertEquals(DesktopSettings(), recovered)
+            assertEquals(DesktopSettings(), DesktopPreferencesStore(configDir.toFile()).load())
+            val backups = Files.list(configDir).use { stream ->
+                stream.filter { it.fileName.toString().startsWith("settings-corrupt-") }.toList()
+            }
+            assertEquals(1, backups.size)
+            assertEquals(corruptContent, Files.readString(backups.single()))
+        } finally {
+            configDir.toFile().deleteRecursively()
+        }
+    }
 }
