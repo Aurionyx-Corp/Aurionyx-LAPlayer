@@ -126,6 +126,19 @@ jobs:
         run: |
           .\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi --no-daemon --no-configuration-cache --stacktrace
 
+      - name: Generate Windows installer checksums
+        shell: pwsh
+        run: |
+          $packages = Get-ChildItem -Path "desktopApp/build/compose/binaries" -Recurse -File |
+            Where-Object { $_.Extension -in @(".exe", ".msi") }
+          if (-not $packages) {
+            throw "No Windows EXE or MSI installers were produced."
+          }
+          foreach ($package in $packages) {
+            $hash = (Get-FileHash -Path $package.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            Set-Content -Path "$($package.FullName).sha256" -Value "$hash *$($package.Name)" -Encoding ascii
+          }
+
       - name: Upload Windows build artifact
         uses: actions/upload-artifact@v4
         with:
