@@ -29,9 +29,12 @@ The Windows workflow downloads and stages the VLC 3.0.24 win64 ZIP into the appl
 
 - VideoLAN states that VLC is GPLv2-or-later, while libVLC is LGPLv2-or-later.
 - VideoLAN also warns that some modules are GPL-licensed; embedding those modules can affect the license obligations of the combined application.
-- The currently staged full VLC runtime must be inventoried by plugin/module before public distribution. Do not assume that the whole staged runtime is covered only by the libVLC LGPL.
-- Confirm the exact source-code offer, license texts, copyright notices, and any required relinking/replacement materials for the precise binaries shipped.
-- Confirm codec/patent obligations for the jurisdictions where installers will be distributed.
+- The generated manifest from Windows CI run `50906972987` records **584 files totaling 187.93 MiB** in the staged runtime. It includes `vlc.exe`, `axvlc.dll`, `libvlc.dll`, `libvlccore.dll`, `COPYING.txt`, 362 plugin DLLs (138.6 MiB), 104 locale files (41.9 MiB), 94 Lua files, skins, and MSI support files. This is the full VLC distribution, not a minimal libVLC-only bundle.
+- The inventory includes codec and module binaries such as `libavcodec_plugin.dll`, `libx264_plugin.dll`, `libx26410b_plugin.dll`, `libx265_plugin.dll`, `libaom_plugin.dll`, `libdav1d_plugin.dll`, plus SRT/RIST, VNC, Blu-ray, Qt, and other plugins. The manifest contains file paths, sizes, and hashes but does not map each module to its license.
+- VideoLAN explicitly distinguishes GPLv2-or-later VLC from LGPLv2-or-later libVLC and warns that some modules are GPL-licensed. The presence of the full player executable and plugin set means the current bundle must not be treated as an LGPL-only embedded library.
+- Decide whether LAPlayer will comply with the GPL obligations applicable to the full VLC bundle or replace it with a deliberately reduced, reviewed LGPL-compatible runtime. Do not assume the current package is compatible with a closed-source distribution.
+- The inventory has `COPYING.txt`, but no separate `COPYING.LIB` entry. Verify the exact license texts, corresponding source availability/offer, copyright notices, and any relinking/replacement materials for the precise binaries shipped.
+- Confirm codec/patent obligations for the jurisdictions where installers will be distributed. VideoLAN's legal FAQ specifically warns that some codecs may be patented and require royalties.
 
 References:
 - https://github.com/videolan/vlc
@@ -40,10 +43,10 @@ References:
 ## Release gate
 
 - [ ] Review the generated Android `releaseRuntimeClasspath` dependency inventory artifact from CI.
-- [ ] Review the generated Windows VLC runtime manifest (relative path, size, SHA-256) from CI and map every shipped DLL/plugin to its exact license.
+- [x] Review the generated Windows VLC runtime manifest (relative path, size, SHA-256) from CI run `50906972987`: 584 files / 187.93 MiB reviewed at package-inventory level; per-module license mapping is still open.
 - [ ] Generate a complete dependency and native-binary inventory for Android and Windows.
 - [ ] Collect the exact license texts and notices for all shipped components.
-- [ ] Review whether the bundled Windows VLC modules impose GPL obligations on LAPlayer or whether the runtime can be reduced to a compliant LGPL-only set. The current workflow stages the full VLC archive; do not assume it is LGPL-only.
+- [ ] Resolve the full-VLC licensing decision: GPL compliance for the current 584-file bundle, or replace it with a separately audited LGPL-compatible runtime. Do not distribute the current bundle under an assumption that libVLC's LGPL covers every included module.
 - [ ] Confirm source-code availability/offer and relinking requirements with a qualified licensing reviewer.
 - [ ] Include final third-party notices with each public installer and on the release page.
 
