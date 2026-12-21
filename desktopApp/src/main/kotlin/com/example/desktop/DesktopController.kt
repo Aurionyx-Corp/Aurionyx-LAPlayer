@@ -68,6 +68,8 @@ class DesktopController {
     val libraryTracks = mutableStateListOf<Track>()
     var isScanning by mutableStateOf(false)
         private set
+    var scanError by mutableStateOf<String?>(null)
+        private set
 
     var showNativeSetupDialog by mutableStateOf(false)
     var showDownloadGuide by mutableStateOf(false)
@@ -95,25 +97,34 @@ class DesktopController {
     fun scanLibrary() {
         scope.launch {
             isScanning = true
-            val scanned = fileScanner.scanLibrary(settings.libraryFolders)
-            libraryTracks.clear()
-            libraryTracks.addAll(scanned)
-            isScanning = false
+            scanError = null
+            try {
+                val scanned = fileScanner.scanLibrary(settings.libraryFolders)
+                libraryTracks.clear()
+                libraryTracks.addAll(scanned)
 
-            // Resolve missing artwork in the background so the library appears immediately.
-            coverLookupJob?.cancel()
-            coverLookupJob = scope.launch {
-                scanned.forEach { scannedTrack ->
-                    if (scannedTrack.albumArtUri.isNullOrBlank()) {
-                        val coverUri = coverArtManager.searchAndDownloadCover(scannedTrack)
-                        if (!coverUri.isNullOrBlank()) {
-                            val index = libraryTracks.indexOfFirst { it.id == scannedTrack.id }
-                            if (index >= 0) {
-                                libraryTracks[index] = libraryTracks[index].copy(albumArtUri = coverUri)
+                // Resolve missing artwork in the background so the library appears immediately.
+                coverLookupJob?.cancel()
+                coverLookupJob = scope.launch {
+                    scanned.forEach { scannedTrack ->
+                        if (scannedTrack.albumArtUri.isNullOrBlank()) {
+                            val coverUri = coverArtManager.searchAndDownloadCover(scannedTrack)
+                            if (!coverUri.isNullOrBlank()) {
+                                val index = libraryTracks.indexOfFirst { it.id == scannedTrack.id }
+                                if (index >= 0) {
+                                    libraryTracks[index] = libraryTracks[index].copy(albumArtUri = coverUri)
+                                }
                             }
                         }
                     }
                 }
+            } catch (error: Exception) {
+                // Keep the last successfully loaded library visible if a folder becomes
+                // unavailable or a scan fails; do not leave the UI in a permanent loading state.
+                scanError = error.message?.takeIf { it.isNotBlank() }
+                    ?: "Unable to scan the selected music folders."
+            } finally {
+                isScanning = false
             }
         }
     }
