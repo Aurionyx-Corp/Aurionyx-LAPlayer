@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.collectLatest
  * Allows instant play/pause control and status reflection right from the notification shade / quick settings.
  */
 @RequiresApi(Build.VERSION_CODES.N)
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 class PlayerTileService : TileService() {
 
     private var serviceScope: CoroutineScope? = null
