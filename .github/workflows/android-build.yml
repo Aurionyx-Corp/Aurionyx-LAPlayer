@@ -65,6 +65,12 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      - name: Run Android unit tests
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Run Android release lint
+        run: ./gradlew :app:lintRelease
+
       - name: Build persistently signed Android APK
         if: github.event_name != 'pull_request'
         run: ./gradlew :app:assembleRelease
