@@ -114,3 +114,14 @@ The latest Android and Windows workflow runs for the Ocean Glass change were sti
 - Replaced the all-caps legacy brand in the Windows desktop header with `Aurionyx Corporation` and title-case product wording.
 - Updated Android support diagnostics so generated support reports identify the publisher as `Aurionyx Corporation`.
 - Android application ID remains unchanged by design to preserve upgrade compatibility; this is a technical package identifier, not user-facing branding.
+
+
+## Windows preference regression coverage
+
+Added `DesktopOceanGlassPreferencesTest` with three desktop-side regression checks:
+
+- Fresh desktop settings resolve to Ocean Glass and retain the stable `deep_ocean` identifier.
+- Legacy settings files without a theme ID migrate to Ocean Glass without losing unrelated saved language, volume, or library-folder preferences.
+- Unknown theme IDs fall back safely to Ocean Glass, while a valid explicitly selected legacy theme remains preserved after save/load.
+
+These tests are committed to the feature branch and await Windows CI execution.
