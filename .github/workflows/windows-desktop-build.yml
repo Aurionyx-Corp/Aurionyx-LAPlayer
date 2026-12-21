@@ -116,6 +116,11 @@ jobs:
       - name: Set up Gradle from the project wrapper
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Run Windows desktop tests
+        shell: pwsh
+        run: |
+          .\gradlew.bat :desktopApp:test --no-daemon --no-configuration-cache --stacktrace
+
       - name: Build Windows installers
         shell: pwsh
         run: |
