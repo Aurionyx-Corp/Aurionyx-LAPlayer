@@ -384,8 +384,7 @@ class FloatingDropService : Service() {
                             onExpandedChanged = { expanded ->
                                 isExpandedState = expanded
                                 applyWindowPosition(expanded)
-                                }
-                            }
+                            },
                         )
                     }
                 }
