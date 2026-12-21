@@ -1150,10 +1150,8 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         )
         viewModelScope.launch {
             try {
-                val merged = (_customPresets.value.filterNot { it.name.equals(cleanName, true) } + newPreset)
-                    .takeLast(100)
-                preferences.updateCustomEqualizerPresets(merged)
-                _customPresets.value = merged
+                val persisted = preferences.updateCustomEqualizerPresets(listOf(newPreset))
+                _customPresets.value = persisted
                 setEqualizerPreset(cleanName)
             } catch (error: Exception) {
                 Log.e("Aurionyx", "Could not save custom equalizer preset", error)
@@ -1961,11 +1959,7 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                     // Presets, playlists, favorites, and Audio Pins intentionally use
                     // MERGE semantics in this release candidate. Empty backup collections
                     // do not delete existing local content. The UI must disclose this.
-                    val mergedPresets = (_customPresets.value + backup.customPresets)
-                        .associateBy { it.name.lowercase() }
-                        .values
-                        .takeLast(100)
-                    preferences.updateCustomEqualizerPresets(mergedPresets)
+                    val mergedPresets = preferences.updateCustomEqualizerPresets(backup.customPresets)
                     _customPresets.value = mergedPresets
                     val plData = backup.playlists.map { Pair(it.name, it.trackUris) }
                     repository.restorePlaylistsAndFavorites(plData, backup.favoriteTrackUris)
