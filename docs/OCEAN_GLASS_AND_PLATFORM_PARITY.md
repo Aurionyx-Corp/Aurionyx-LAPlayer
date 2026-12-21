@@ -90,3 +90,20 @@ No feature is marked "parity complete" based only on a shared label or placehold
 - Backup branch: `backup/pre-ocean-glass-2026-12-22`.
 - Remaining visual work: inspect/replace any space-specific decorative assets and verify all screens, dialogs, navigation, playback overlays, and low-performance rendering on both platforms.
 - Feature parity remains a separate release blocker. The current desktop navigation exposes library, equalizer, converter, and settings; Android has additional radio, video, profile, backup, and speech/keyboard capabilities. Each needs an implementation/equivalent and tests before parity can be claimed.
+
+
+## Desktop source audit — verified entry points
+
+The desktop controller currently declares only four top-level tabs: `LIBRARY`, `EQUALIZER`, `CONVERTER`, and `SETTINGS`. Its exposed controller actions cover folder scanning, audio playback/seek/volume, equalizer, theme/language, the in-app keyboard dock, and batch conversion.
+
+Android's current screen tree additionally contains dedicated `RadioScreen`, `VideoScreen`, `AuthScreen`, `UserProfileDialog`, `ProfileExportDialog`, and `PinLockScreen` entry points. There is no corresponding dedicated radio/video/profile screen in the desktop screen tree at this audit point. Therefore Windows radio, video, and profile/backup workflows are confirmed parity gaps at the UI entry-point level; do not mark them complete until desktop services, persistence, and tests exist.
+
+## Verification added
+
+- Added an Android unit test asserting Ocean Glass keeps the stable `deep_ocean` identifier, uses the new user-facing label, and exposes the expected abyss background, glass surface, readable foreground, and aqua accent tokens.
+- Existing saved theme selections are intentionally not rewritten. Ocean Glass is only the default for new installations and missing/invalid theme IDs.
+- The test has been committed to the feature branch; CI execution is pending.
+
+## CI queue observation
+
+The latest Android and Windows workflow runs for the Ocean Glass change were still queued when checked. Several intermediate runs were cancelled by workflow concurrency as newer commits superseded them. No passing CI result for the current Ocean Glass head is claimed.
