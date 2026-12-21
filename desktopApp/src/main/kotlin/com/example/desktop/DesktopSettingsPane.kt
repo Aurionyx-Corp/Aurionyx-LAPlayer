@@ -74,7 +74,7 @@ fun DesktopSettingsPane(
                     showInteractiveHint = false
                 )
                 Text(
-                    text = "AURIONYX  •  HARMONY DESIGN",
+                    text = "Aurionyx Corporation  •  Ocean Glass",
                     color = colors.accentCyan,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
