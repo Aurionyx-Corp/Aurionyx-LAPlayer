@@ -96,6 +96,7 @@ data class VideoPlayerUiState(
 )
 
 @OptIn(UnstableApi::class)
+@androidx.media3.common.util.UnstableApi
 class VideoPlayerViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db by lazy { AppDatabase.getInstance(application) }
