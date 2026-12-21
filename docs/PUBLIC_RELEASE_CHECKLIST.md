@@ -11,6 +11,7 @@ This checklist is the release gate for Android and Windows. CI preview artifacts
 - [ ] SHA-256 checksum is generated and published beside the APK.
 - [ ] Windows desktop tests pass on the exact release commit.
 - [ ] Windows EXE and MSI installers build and install successfully.
+- [ ] SHA-256 checksums are generated and published beside each Windows installer.
 - [ ] VLC runtime redistribution terms and required notices are reviewed and included.
 - [ ] Windows Authenticode signing is configured, or the unsigned-installer warning is clearly disclosed.
 
