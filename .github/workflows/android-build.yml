@@ -65,6 +65,13 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      - name: Capture Android release dependency inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:dependencies --configuration releaseRuntimeClasspath \
+            > "$RUNNER_TEMP/android-release-runtime-dependencies.txt"
+
       - name: Run Android unit tests
         run: ./gradlew :app:testDebugUnitTest
 
@@ -96,6 +103,14 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload Android dependency inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAPlayer-Android-release-dependency-inventory
+          path: ${{ runner.temp }}/android-release-runtime-dependencies.txt
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Remove temporary signing keystore
         if: always()
