@@ -81,6 +81,7 @@ private class ServiceLifecycleOwner : LifecycleOwner, ViewModelStoreOwner, Saved
     }
 }
 
+@androidx.media3.common.util.UnstableApi
 class FloatingDropService : Service() {
 
     companion object {
