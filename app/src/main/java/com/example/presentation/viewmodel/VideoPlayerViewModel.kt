@@ -1,3 +1,5 @@
+@file:OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package com.example.presentation.viewmodel
 
 import android.app.Application
@@ -94,6 +96,7 @@ data class VideoPlayerUiState(
 )
 
 @OptIn(UnstableApi::class)
+@androidx.media3.common.util.UnstableApi
 class VideoPlayerViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db by lazy { AppDatabase.getInstance(application) }

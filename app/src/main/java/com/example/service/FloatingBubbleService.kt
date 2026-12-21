@@ -48,6 +48,7 @@ import kotlin.math.min
 
 private const val TAG = "FloatingBubbleService"
 
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 class FloatingBubbleService : Service() {
 
     companion object {

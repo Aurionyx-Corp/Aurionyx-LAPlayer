@@ -187,6 +187,7 @@ data class PlayerUiState(
     val currentTrackSrtCues: List<SubtitleCue> = emptyList()
 )
 
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private val db by lazy { AppDatabase.getInstance(app) }

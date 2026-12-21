@@ -6,9 +6,12 @@ on:
       - design/windows-hmos7-redesign
       - security/profile-and-backup-hardening
       - feature/al-keyboard-whisper-expressive
+      - fix/android-media3-lint-optin
+      - fix/android-media3-annotation-and-ci
   pull_request:
     branches:
       - main
+      - feature/al-keyboard-whisper-expressive
   workflow_dispatch:
 
 permissions:
@@ -69,19 +72,24 @@ jobs:
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      # This inventory is diagnostic only; it must never gate tests, lint or APK builds.
       - name: Capture Android release dependency inventory
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 12
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew :app:dependencies --configuration releaseRuntimeClasspath \
+          ./gradlew --no-daemon --console=plain :app:dependencies --configuration releaseRuntimeClasspath \
             > "$RUNNER_TEMP/android-release-runtime-dependencies.txt"
 
       - name: Upload Android dependency inventory
+        if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: LAPlayer-Android-release-dependency-inventory
           path: ${{ runner.temp }}/android-release-runtime-dependencies.txt
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 90
 
       - name: Verify upload certificate alias and print public fingerprint
