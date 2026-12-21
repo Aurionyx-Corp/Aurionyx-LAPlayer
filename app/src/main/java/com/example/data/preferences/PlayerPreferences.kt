@@ -189,7 +189,7 @@ class PlayerPreferences(private val context: Context) {
             }
             val preamp = EqualizerSpec.clampPreamp(prefs[PreferencesKeys.PREAMP_DB] ?: 0f)
 
-            val themeStr = prefs[PreferencesKeys.THEME] ?: AppTheme.WATER_ON_SAND.id
+            val themeStr = prefs[PreferencesKeys.THEME] ?: AppTheme.DEEP_OCEAN.id
             val theme = AppTheme.fromId(themeStr)
 
             val langCode = prefs[PreferencesKeys.LANGUAGE] ?: AppLanguage.RUSSIAN.code
