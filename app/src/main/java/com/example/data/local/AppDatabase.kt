@@ -42,20 +42,23 @@ abstract class AppDatabase : RoomDatabase() {
         const val DB_NAME = "liquid_audio_player.db"
         val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                // Match Room's entity schema exactly: Kotlin constructor defaults are
+                // not SQLite column defaults unless @ColumnInfo(defaultValue=...) is used.
                 db.execSQL(
                     """
                     CREATE TABLE IF NOT EXISTS `user_profiles` (
                         `email` TEXT NOT NULL,
                         `passwordHash` TEXT NOT NULL,
-                        `displayName` TEXT NOT NULL DEFAULT 'Aurionyx User',
-                        `avatarPreset` TEXT NOT NULL DEFAULT 'neon_aurora',
+                        `displayName` TEXT NOT NULL,
+                        `avatarPreset` TEXT NOT NULL,
                         `avatarUri` TEXT,
-                        `theme` TEXT NOT NULL DEFAULT 'aqua_glass',
-                        `language` TEXT NOT NULL DEFAULT 'en',
-                        `equalizerPresetsJson` TEXT NOT NULL DEFAULT '{}',
-                        `playlistsJson` TEXT NOT NULL DEFAULT '[]',
-                        `favoritesJson` TEXT NOT NULL DEFAULT '[]',
-                        `createdAt` INTEGER NOT NULL DEFAULT 0,
+                        `theme` TEXT NOT NULL,
+                        `language` TEXT NOT NULL,
+                        `equalizerPresetsJson` TEXT NOT NULL,
+                        `playlistsJson` TEXT NOT NULL,
+                        `favoritesJson` TEXT NOT NULL,
+                        `noiseSuppressorEnabled` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
                         PRIMARY KEY(`email`)
                     )
                     """.trimIndent()
@@ -65,24 +68,59 @@ abstract class AppDatabase : RoomDatabase() {
 
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                // Rebuild instead of ADD COLUMN DEFAULT so the stored schema matches
+                // the Room entity (which declares no SQLite default for this field).
                 db.execSQL(
-                    "ALTER TABLE `user_profiles` ADD COLUMN `noiseSuppressorEnabled` INTEGER NOT NULL DEFAULT 0"
+                    """
+                    CREATE TABLE `user_profiles_new` (
+                        `email` TEXT NOT NULL,
+                        `passwordHash` TEXT NOT NULL,
+                        `displayName` TEXT NOT NULL,
+                        `avatarPreset` TEXT NOT NULL,
+                        `avatarUri` TEXT,
+                        `theme` TEXT NOT NULL,
+                        `language` TEXT NOT NULL,
+                        `equalizerPresetsJson` TEXT NOT NULL,
+                        `playlistsJson` TEXT NOT NULL,
+                        `favoritesJson` TEXT NOT NULL,
+                        `noiseSuppressorEnabled` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`email`)
+                    )
+                    """.trimIndent()
                 )
+                db.execSQL(
+                    """
+                    INSERT INTO `user_profiles_new` (
+                        `email`, `passwordHash`, `displayName`, `avatarPreset`,
+                        `avatarUri`, `theme`, `language`, `equalizerPresetsJson`,
+                        `playlistsJson`, `favoritesJson`, `noiseSuppressorEnabled`, `createdAt`
+                    )
+                    SELECT
+                        `email`, `passwordHash`, `displayName`, `avatarPreset`,
+                        `avatarUri`, `theme`, `language`, `equalizerPresetsJson`,
+                        `playlistsJson`, `favoritesJson`, 0, `createdAt`
+                    FROM `user_profiles`
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE `user_profiles`")
+                db.execSQL("ALTER TABLE `user_profiles_new` RENAME TO `user_profiles`")
+
                 db.execSQL(
                     """
                     CREATE TABLE IF NOT EXISTS `audio_pins` (
                         `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                         `trackId` TEXT NOT NULL,
                         `trackTitle` TEXT NOT NULL,
-                        `trackArtist` TEXT NOT NULL DEFAULT '',
-                        `trackUri` TEXT NOT NULL DEFAULT '',
+                        `trackArtist` TEXT NOT NULL,
+                        `trackUri` TEXT NOT NULL,
                         `timestampMs` INTEGER NOT NULL,
-                        `label` TEXT NOT NULL DEFAULT '',
-                        `note` TEXT NOT NULL DEFAULT '',
+                        `label` TEXT NOT NULL,
+                        `note` TEXT NOT NULL,
                         `ldockDocUri` TEXT,
                         `ldockDocTitle` TEXT,
-                        `ldockPage` INTEGER NOT NULL DEFAULT 1,
-                        `createdAt` INTEGER NOT NULL DEFAULT 0
+                        `ldockPage` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL
                     )
                     """.trimIndent()
                 )
