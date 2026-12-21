@@ -78,3 +78,15 @@ No feature is marked "parity complete" based only on a shared label or placehold
 - Preserve a backup branch before major edits.
 - Do not merge, tag, publish binaries, or create a public release without explicit approval.
 - Do not claim full feature parity until each row has implementation and test evidence.
+
+
+## Implementation progress — 2026-12-22
+
+- Updated the shared `DEEP_OCEAN` theme tokens to the Ocean Glass palette: abyss navy surfaces, ocean blue glass, aqua interaction accents, and higher-contrast cool text.
+- Updated the shared procedural liquid shader palette for the same theme to use restrained turquoise light and lower overall intensity, keeping the visual motion calmer.
+- Renamed the theme's user-facing label to `Ocean Glass` while preserving the stable `deep_ocean` ID so existing saved settings remain compatible.
+- Changed fresh-install defaults and missing/invalid-theme fallbacks to Ocean Glass on Android and Windows. Existing users' explicitly saved theme IDs are preserved.
+- Android and Windows both consume the shared Compose theme and shared liquid shader, so these token changes are common to both platforms. This is the first visual foundation pass, not a completed screen-by-screen redesign.
+- Backup branch: `backup/pre-ocean-glass-2026-12-22`.
+- Remaining visual work: inspect/replace any space-specific decorative assets and verify all screens, dialogs, navigation, playback overlays, and low-performance rendering on both platforms.
+- Feature parity remains a separate release blocker. The current desktop navigation exposes library, equalizer, converter, and settings; Android has additional radio, video, profile, backup, and speech/keyboard capabilities. Each needs an implementation/equivalent and tests before parity can be claimed.
