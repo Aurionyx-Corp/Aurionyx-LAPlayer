@@ -1914,27 +1914,29 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                     // make the import report success before persistence has completed.
                     preferences.updateUserProfile(restoredProfile)
                     profileRepository.saveProfile(restoredProfile)
-                    preferences.updateTheme(backup.theme)
-                    preferences.updateUiStyle(backup.uiStyle)
-                    preferences.updateLanguage(backup.language)
-                    preferences.updateClarityMode(backup.clarityMode)
-                    preferences.updateAutoDownloadCovers(backup.autoDownloadCovers)
-                    preferences.updateVisualizerMode(backup.visualizerMode)
-                    preferences.updateLiquidBackground(backup.isLiquidBackgroundEnabled)
-                    preferences.updateAudioReactiveBackground(backup.isAudioReactiveEnabled)
-                    preferences.updateVolume(backup.volume)
-                    preferences.updateSpeedAndPitch(backup.speed, backup.pitch)
-                    preferences.updateEffects(
-                        backup.bassBoost,
-                        backup.virtualizer,
-                        backup.replayGain,
-                        backup.crossfadeSeconds
+                    preferences.applyImportedSettings(
+                        theme = backup.theme,
+                        uiStyle = backup.uiStyle,
+                        language = backup.language,
+                        clarityMode = backup.clarityMode,
+                        autoDownloadCovers = backup.autoDownloadCovers,
+                        visualizerMode = backup.visualizerMode,
+                        liquidBackgroundEnabled = backup.isLiquidBackgroundEnabled,
+                        audioReactiveEnabled = backup.isAudioReactiveEnabled,
+                        volume = backup.volume,
+                        speed = backup.speed,
+                        pitch = backup.pitch,
+                        equalizerPreset = backup.equalizerPreset,
+                        equalizerGains = backup.equalizerGains,
+                        preampDb = backup.preampDb,
+                        bassBoost = backup.bassBoost,
+                        virtualizer = backup.virtualizer,
+                        replayGain = backup.replayGain,
+                        crossfadeSeconds = backup.crossfadeSeconds,
+                        noiseSuppressorEnabled = backup.noiseSuppressorEnabled,
+                        softwareNoiseReductionLevel = backup.softwareNoiseReductionLevel,
+                        customMusicFolders = backup.customMusicFolders
                     )
-                    preferences.updatePreampDb(backup.preampDb)
-                    preferences.updateEqualizer(backup.equalizerPreset, backup.equalizerGains)
-                    preferences.updateNoiseSuppressorEnabled(backup.noiseSuppressorEnabled)
-                    preferences.updateSoftwareNoiseReductionLevel(backup.softwareNoiseReductionLevel)
-                    preferences.setCustomMusicFolders(backup.customMusicFolders)
 
                     // Presets, playlists, favorites, and Audio Pins intentionally use
                     // MERGE semantics in this release candidate. Empty backup collections
