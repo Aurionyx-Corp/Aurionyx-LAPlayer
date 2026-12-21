@@ -36,6 +36,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.math.pow
 import kotlin.math.sin
 
+@UnstableApi
 class LiquidAudioEngine private constructor(private val context: Context) {
 
     companion object {
