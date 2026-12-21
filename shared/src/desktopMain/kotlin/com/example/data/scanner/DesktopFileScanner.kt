@@ -7,6 +7,7 @@ import com.example.domain.scanner.FileScanner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
@@ -31,30 +32,43 @@ class DesktopFileScanner : FileScanner {
     }
 
     override suspend fun scanFolder(folderLocation: String): List<Track> = withContext(Dispatchers.IO) {
-        val cleanPath = if (folderLocation.startsWith("file:", ignoreCase = true)) {
-            runCatching { Paths.get(URI(folderLocation)) }.getOrNull()
-        } else {
-            runCatching { Paths.get(folderLocation) }.getOrNull()
-        } ?: return@withContext emptyList()
+        require(folderLocation.isNotBlank()) { "Music folder path must not be blank." }
+        val cleanPath = try {
+            if (folderLocation.startsWith("file:", ignoreCase = true)) {
+                Paths.get(URI(folderLocation))
+            } else {
+                Paths.get(folderLocation)
+            }
+        } catch (error: Exception) {
+            throw IOException("Invalid music folder path: $folderLocation", error)
+        }
 
-        if (!Files.exists(cleanPath) || !Files.isDirectory(cleanPath)) return@withContext emptyList()
+        if (!Files.exists(cleanPath)) {
+            throw IOException("Music folder does not exist or is unavailable: $cleanPath")
+        }
+        if (!Files.isDirectory(cleanPath)) {
+            throw IOException("Music folder path is not a directory: $cleanPath")
+        }
+        if (!Files.isReadable(cleanPath)) {
+            throw IOException("Music folder is not readable: $cleanPath")
+        }
 
         val found = mutableListOf<Track>()
         val cueFiles = mutableListOf<Path>()
 
-        runCatching {
-            Files.walk(cleanPath).use { stream ->
-                val it = stream.iterator()
-                while (it.hasNext()) {
-                    val p = it.next()
-                    if (!Files.isRegularFile(p)) continue
-                    val name = p.fileName.toString()
-                    val ext = name.substringAfterLast('.', "").lowercase()
-                    if (ext == "cue") {
-                        cueFiles.add(p)
-                    } else if (ext in audioExtensions) {
-                        found += buildTrackFromPath(p, ext)
-                    }
+        // Do not suppress traversal failures: callers must be able to preserve the
+        // previously loaded library instead of replacing it with an incomplete scan.
+        Files.walk(cleanPath).use { stream ->
+            val it = stream.iterator()
+            while (it.hasNext()) {
+                val p = it.next()
+                if (!Files.isRegularFile(p)) continue
+                val name = p.fileName.toString()
+                val ext = name.substringAfterLast('.', "").lowercase()
+                if (ext == "cue") {
+                    cueFiles.add(p)
+                } else if (ext in audioExtensions) {
+                    found += buildTrackFromPath(p, ext)
                 }
             }
         }
