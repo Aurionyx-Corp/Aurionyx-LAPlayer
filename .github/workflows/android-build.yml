@@ -6,6 +6,7 @@ on:
       - design/windows-hmos7-redesign
       - security/profile-and-backup-hardening
       - feature/al-keyboard-whisper-expressive
+      - hardening/desktop-preferences-atomic
   pull_request:
     branches:
       - main
@@ -96,6 +97,15 @@ jobs:
 
       - name: Run Android release lint
         run: ./gradlew :app:lintRelease
+
+      - name: Upload Android lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAPlayer-Android-lint-report
+          path: app/build/intermediates/lint_intermediate_text_report/release/lintReportRelease/lint-results-release.txt
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Build persistently signed Android APK
         if: github.event_name != 'pull_request'
