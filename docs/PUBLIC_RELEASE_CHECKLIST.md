@@ -50,3 +50,14 @@ This checklist is the release gate for Android and Windows. CI preview artifacts
 - Whisper download authenticity is now pinned to the published SHA-256 for LiteRT Community revision `d92f0ee`; real-device inference and offline behavior still require testing.
 - VLC and FFmpeg redistribution/license obligations must be checked against the exact binaries packaged.
 - Do not publish until all release-gate items above are completed.
+
+
+## Evidence refresh — 2026-12-22
+
+- Android dependency evidence: CI artifact from run `50922086730` contains the `releaseRuntimeClasspath` graph (1,196 dependency edges / 228 distinct selected module-version coordinates parsed). This is not an SBOM and does not enumerate native payloads embedded inside AARs. Re-capture on the exact release candidate and produce a component-level license/native inventory.
+- Windows runtime evidence: latest reviewed VLC manifest from run `51001722499` contains 584 files / 197,063,123 bytes. Per-plugin license mapping is still absent.
+- Windows licensing blocker is stronger than the VLC plugin mix alone: `uk.co.caprica:vlcj:4.12.1` is declared GPLv3 by its published POM and Caprica's official project page. The repository root has no `LICENSE` file. The product owner must select a documented GPL-compatible distribution route, obtain an appropriate commercial license, or replace the GPL-licensed binding/runtime architecture before Windows distribution.
+- FFmpegKit Audio 8.1.7 is declared LGPLv3 by Maven Central. Exact AAR contents, third-party notices, ABI libraries and corresponding-source mapping remain to be extracted and checked.
+- LiteRT 2.3.0 and the pinned Whisper model declare Apache-2.0; final notices/attribution must still be included with the release.
+- Android signed-build verification hardening is proposed in PR #18. It adds apksigner verification, compares the APK signer SHA-256 with the configured upload certificate, checks the preserved application ID and LAPlayer 5 NEXT version metadata, and creates a SHA-256 sidecar. The PR and trusted push build must pass before this gate can be marked complete.
+- No release tag or public artifact was created. Physical device and installer upgrade tests remain assigned to the owner; automated CI does not replace them.
