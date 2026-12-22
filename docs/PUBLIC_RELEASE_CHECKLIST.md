@@ -56,7 +56,7 @@ This checklist is the release gate for Android and Windows. CI preview artifacts
 
 - Android dependency evidence: CI artifact from run `50922086730` contains the `releaseRuntimeClasspath` graph (1,196 dependency edges / 228 distinct selected module-version coordinates parsed). This is not an SBOM and does not enumerate native payloads embedded inside AARs. Re-capture on the exact release candidate and produce a component-level license/native inventory.
 - Windows runtime evidence: latest reviewed VLC manifest from run `51001722499` contains 584 files / 197,063,123 bytes. Per-plugin license mapping is still absent.
-- Windows licensing blocker is stronger than the VLC plugin mix alone: `uk.co.caprica:vlcj:4.12.1` is declared GPLv3 by its published POM and Caprica's official project page. The repository root has no `LICENSE` file. The product owner must select a documented GPL-compatible distribution route, obtain an appropriate commercial license, or replace the GPL-licensed binding/runtime architecture before Windows distribution.
+- Windows licensing blocker is stronger than the VLC plugin mix alone: `uk.co.caprica:vlcj:4.12.1` is declared GPLv3 by its published POM and Caprica's official project page. The product owner has selected the proprietary route. The remaining preferred path is a suitable written commercial vlcj license, followed by a separate exact-binary/plugin license review for the VLC runtime; otherwise evaluate replacing the binding/runtime architecture. The repository root still has no `LICENSE` file, so do not infer a project-wide license from dependency choices.
 - FFmpegKit Audio 8.1.7 is declared LGPLv3 by Maven Central. Exact AAR contents, third-party notices, ABI libraries and corresponding-source mapping remain to be extracted and checked.
 - LiteRT 2.3.0 and the pinned Whisper model declare Apache-2.0; final notices/attribution must still be included with the release.
 - Android signed-build verification hardening is proposed in PR #18. It adds apksigner verification, compares the APK signer SHA-256 with the configured upload certificate, checks the preserved application ID and LAPlayer 5 NEXT version metadata, and creates a SHA-256 sidecar. The PR and trusted push build must pass before this gate can be marked complete.
@@ -66,10 +66,15 @@ This checklist is the release gate for Android and Windows. CI preview artifacts
 ## Product licensing decision — 2026-12-22
 
 - [x] Product owner selected a proprietary/closed-source distribution model for LAPlayer 5 NEXT.
-- [ ] Request and evaluate a commercial vlcj license for the proprietary Windows distribution route.
-- [ ] Independently map and clear the exact VLC runtime and every bundled plugin/codec license; a vlcj commercial license does not automatically clear VLC or third-party components.
+- [ ] Have an authorized representative of the legal entity review Caprica's current single-product commercial licensing terms and, if appropriate, request a written quote/agreement for LAPlayer. Current page: https://capricasoftware.co.uk/buy. General commercial licenses are subscription-based; a separate one-time perpetual route is described for freelancers/small businesses under GBP 500k gross annual income. Eligibility for Aurionyx Corporation is not established.
+- [ ] Independently map and clear the exact VLC runtime and every bundled plugin/codec license. VideoLAN identifies libVLC as LGPLv2-or-later but the VLC application as GPLv2-or-later (potentially effectively GPLv3 on some platforms); the current 584-file bundle must be assessed file-by-file. A vlcj commercial license does not automatically clear VLC or third-party components.
 - [ ] If commercial vlcj terms are unavailable or unsuitable, evaluate replacing the binding/runtime architecture. Do not switch the product to GPLv3 without a separate explicit decision.
 - [ ] Record written license grant/terms and have the exact Windows distribution package reviewed before publication.
 - [ ] Complete Android FFmpegKit/LiteRT/Whisper/native dependency and notice audit independently.
 
 The proprietary-model decision does not itself grant redistribution rights. Windows public distribution remains blocked until the required written permissions and component-level obligations are verified.
+
+
+### Licensing research note — 2026-12-22
+
+Caprica's current commercial licensing page supersedes assumptions based on older one-time-offer material: the general commercial route is per-product and subscription-based; a one-time perpetual route is separately described for qualifying freelancers/small businesses under GBP 500k gross annual income. Commercial sales are B2B, and individual eligibility is discretionary. No eligibility determination, quote request, or purchase has been made. An authorized legal-entity representative should review the terms. VideoLAN's README distinguishes GPL VLC from LGPL libVLC; the exact bundled Windows runtime and plugins still require a component-level review.
