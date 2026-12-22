@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -52,17 +53,19 @@ fun UserProfileDialog(
     strings: AppStrings,
     onSaveProfile: (UserProfile) -> Unit,
     onDismiss: () -> Unit,
-    onExportProfile: (() -> Unit)? = null,
-    onImportProfile: (() -> Unit)? = null
+    onExportProfile: ((String) -> Unit)? = null,
+    onImportProfile: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val colors = LocalLiquidColors.current
 
     var displayName by remember(userProfile) { mutableStateOf(userProfile.displayName) }
-    var email by remember(userProfile) { mutableStateOf(userProfile.email) }
     var selectedPreset by remember(userProfile) { mutableStateOf(userProfile.avatarPreset) }
     var selectedUri by remember(userProfile) { mutableStateOf(userProfile.avatarUri) }
     var isLoggedIn by remember(userProfile) { mutableStateOf(userProfile.isLoggedIn) }
+    var showBackupPasswordDialog by remember { mutableStateOf(false) }
+    var backupPassword by remember { mutableStateOf("") }
+    var backupAction by remember { mutableStateOf("export") }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -343,26 +346,6 @@ fun UserProfileDialog(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // Email
-                        OutlinedTextField(
-                            value = email,
-                            onValueChange = { email = it },
-                            label = { Text(strings.emailLabel, color = colors.textSecondary) },
-                            singleLine = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("profile_email_input"),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = colors.primary,
-                                unfocusedBorderColor = colors.textSecondary.copy(alpha = 0.3f),
-                                focusedTextColor = colors.textPrimary,
-                                unfocusedTextColor = colors.textPrimary,
-                                focusedContainerColor = colors.surfaceGlass,
-                                unfocusedContainerColor = colors.surfaceGlass
-                            )
-                        )
-
                         Spacer(modifier = Modifier.height(16.dp))
 
                         // Status switch: Logged in vs Guest
@@ -454,7 +437,7 @@ fun UserProfileDialog(
                                 ) {
                                     if (onExportProfile != null) {
                                         OutlinedButton(
-                                            onClick = onExportProfile,
+                                            onClick = { backupAction = "export"; backupPassword = ""; showBackupPasswordDialog = true },
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .height(48.dp)
@@ -470,7 +453,7 @@ fun UserProfileDialog(
                                     }
                                     if (onImportProfile != null) {
                                         OutlinedButton(
-                                            onClick = onImportProfile,
+                                            onClick = { backupAction = "import"; backupPassword = ""; showBackupPasswordDialog = true },
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .height(48.dp)
@@ -503,8 +486,7 @@ fun UserProfileDialog(
                                     onSaveProfile(
                                         userProfile.copy(
                                             displayName = strings.defaultGuestName,
-                                            email = "guest@laplayer.app",
-                                            isLoggedIn = false
+                                                    isLoggedIn = false
                                         )
                                     )
                                     Toast.makeText(context, strings.loggedOutToast, Toast.LENGTH_SHORT).show()
@@ -528,7 +510,6 @@ fun UserProfileDialog(
                             onClick = {
                                 val updated = userProfile.copy(
                                     displayName = displayName.ifBlank { strings.defaultUserName },
-                                    email = email.ifBlank { "user@laplayer.app" },
                                     avatarPreset = selectedPreset,
                                     avatarUri = selectedUri,
                                     isLoggedIn = isLoggedIn
@@ -555,5 +536,56 @@ fun UserProfileDialog(
                 }
             }
         }
+    }
+
+    if (showBackupPasswordDialog) {
+        val isExport = backupAction == "export"
+        AlertDialog(
+            onDismissRequest = {
+                showBackupPasswordDialog = false
+                backupPassword = ""
+            },
+            title = { Text(if (isExport) "Protect backup" else "Unlock backup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (isExport) {
+                            "Enter the password for your active local profile (at least 12 characters). This same password encrypts the .lapprofile and is required to restore it."
+                        } else {
+                            "For encrypted backups, enter the password used when they were created. For an older unencrypted .lapprofile, choose a new password of at least 12 characters; LAPlayer will create a separate encrypted copy and leave the original untouched."
+                        }
+                    )
+                    OutlinedTextField(
+                        value = backupPassword,
+                        onValueChange = { backupPassword = it },
+                        label = { Text("Backup password") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = backupPassword.isNotBlank() && (!isExport || backupPassword.length >= 12),
+                    onClick = {
+                        val password = backupPassword
+                        backupPassword = ""
+                        showBackupPasswordDialog = false
+                        if (isExport) onExportProfile?.invoke(password)
+                        else onImportProfile?.invoke(password)
+                    }
+                ) {
+                    Text(if (isExport) "Create encrypted backup" else "Continue")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showBackupPasswordDialog = false
+                    backupPassword = ""
+                }) {
+                    Text(strings.closeLabel)
+                }
+            }
+        )
     }
 }

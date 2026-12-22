@@ -244,7 +244,7 @@ val stringsBe: AppStrings = object : AppStrings {
     override val drawerAccountSection = "Уліковы запіс"
     override val drawerVinylMode = "Рэжым вінілу"
     override val profileBackup = "Рэзервовая копія профілю"
-    override val profileBackupDesc = "Экспарт і імпарт налад, плэйлістаў і эквалайзера"
+    override val profileBackupDesc = "Экспарт і імпарт налад. Пры імпарце плэйлісты, абранае і закладкі аб'ядноўваюцца з дадзенымі на прыладзе; існыя запісы не выдаляюцца."
     override val exportProfile = "Экспартаваць профіль (.lapprofile)"
     override val importProfile = "Імпартаваць профіль (.lapprofile)"
     override val profileExportDialogTitle = "Профіль экспартаваны"
@@ -426,7 +426,7 @@ val stringsBe: AppStrings = object : AppStrings {
     override val exportShortBtn = "Экспарт"
     override val importShortBtn = "Імпарт"
     override val exportContentsSummary = "%d плэйлістаў • %d прэсетаў"
-    override val restoredBackupSummary = "Адноўлена: профіль, налады, %d плэйлістаў, %d прэсетаў"
+    override val restoredBackupSummary = "Імпарт завершаны: налады абноўлены, плэйлісты і прэсэты аб'яднаны (%d, %d)"
     override val exportFailedPrefix = "Памылка экспарту: "
     override val importFailedPrefix = "Памылка імпарту: "
     override val failedOpenFilePicker = "Не ўдалося адкрыць выбар файла"
@@ -455,7 +455,7 @@ val stringsBe: AppStrings = object : AppStrings {
     override val authSignInTab = "Уваход"
     override val authRegisterTab = "Рэгістрацыя"
     override val authDisplayNameOptional = "Імя (неабавязкова)"
-    override val authEmailAddress = "Электронная пошта"
+    override val authEmailAddress = "Назва профілю"
     override val authPasswordMin6 = "Пароль (мін. 6 сімвалаў)"
     override val authTogglePassword = "Паказаць або схаваць пароль"
     override val authConfirmPassword = "Пацвердзіце пароль"
@@ -498,12 +498,12 @@ val stringsBe: AppStrings = object : AppStrings {
     override val drawerEditionSubtitle = "Выданне Liquid Calm"
 
     // --- About & Legal ---
-    override val aboutHeaderSubtitle = "LAPlayer v4.0 | Выданне Liquid Glass і AIMP Classic"
+    override val aboutHeaderSubtitle = "LAPlayer 5 NEXT | Выданне Liquid Glass і AIMP Classic"
     override val aboutDescription = "Аўдыя- і відэаплэер новага пакалення з эстэтыкай Liquid Glass, студыйным DSP, FFmpeg-канвертарам і поўнай лакальнай прыватнасцю."
     override val aboutLocalPrivacyTitle = "Лакальная прыватнасць"
     override val aboutLocalPrivacyBody = "Усе вашы дадзеныя застаюцца на вашай прыладзе. Мы не збіраем, не захоўваем і не перадаем ваш профіль, гісторыю праслухоўвання або медыяфайлы на знешнія серверы."
     override val aboutGotIt = "Зразумела"
-    override val aboutFeedbackEmailSubject = "Водгук аб LAPlayer 4.0"
+    override val aboutFeedbackEmailSubject = "Водгук аб LAPlayer 5 NEXT"
     override val aboutFeedbackChooser = "Адправіць водгук"
     override val aboutFeedbackBtn = "Напісаць водгук (cooolget06@gmail.com)"
     override val aboutShareAppText = "Паспрабуйце LAPlayer ад Aurionyx — плэер са стылем Liquid Glass і прафесійным гукам!"
@@ -579,7 +579,7 @@ val stringsBe: AppStrings = object : AppStrings {
           Aurionyx Creative Audio Labs
 
         • Назва прадукта:
-          LAPlayer 3.0 (Liquid Audio Player)
+          LAPlayer 5 NEXT (Liquid Audio Player)
 
         • Год выпуску: 2026
         • Платформа: Android 7.0+
@@ -593,7 +593,7 @@ val stringsBe: AppStrings = object : AppStrings {
     override val aimpBookmarks = "Закладкі"
     override val aimpLiquidGlassMode = "Рэжым Liquid Glass"
     override val aimpExit = "Выхад"
-    override val aimpSettingsTitle = "Налады AIMP // LAPlayer 3.0"
+    override val aimpSettingsTitle = "Налады AIMP // LAPlayer 5 NEXT"
     override val aimpEqPresetFormat = "Прэсет: %s"
     override val aimpEqPresetsHeader = "ПРЭСЕТЫ ЭКВАЛАЙЗЕРА"
     override val aimpStudioDspHeader = "СТУДЫЙНЫЯ DSP ЭФЕКТЫ"
@@ -717,7 +717,7 @@ val stringsBe: AppStrings = object : AppStrings {
     override val studioDrcDesc = "Звязаны стэрэа-кампрэсар (-14 dBFS, 2.2:1) для роўнага майстарынгу"
     override val keyboardLayoutSwitchHint = "Раскладка"
 
-    // --- LAPlayer 4.0: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
+    // --- LAPlayer 5 NEXT: Offline Whisper STT, System IME, ML Kit Translate & SRT ---
     override val speechAndKeyboardSectionTitle = "ALKeyboard, маўленне і пераклад"
     override val speechAndKeyboardSectionDesc = "Aurionyx Liquid Keyboard (ALKeyboard), галасавы ўвод Whisper LiteRT і афлайн-пераклад"
     override val whisperModelCardTitle = "Афлайн-мадэль маўлення Whisper"

@@ -37,8 +37,8 @@ import com.example.presentation.theme.LocalLiquidColors
 @Composable
 fun AuthScreen(
     strings: AppStrings,
-    onLogin: (email: String, password: String) -> Unit,
-    onRegister: (email: String, password: String, displayName: String) -> Unit,
+    onLogin: (profileName: String, password: String) -> Unit,
+    onRegister: (profileName: String, password: String, displayName: String) -> Unit,
     onGuestLogin: () -> Unit = {},
     errorMessage: String? = null,
     onClearError: () -> Unit = {},
@@ -48,7 +48,7 @@ fun AuthScreen(
     val focusManager = LocalFocusManager.current
 
     var isRegisterMode by remember { mutableStateOf(false) }
-    var email by remember { mutableStateOf("") }
+    var profileName by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
@@ -105,7 +105,7 @@ fun AuthScreen(
                 Spacer(Modifier.height(16.dp))
 
                 Text(
-                    text = "LAPLAYER 3.0",
+                    text = "LAPlayer 5 NEXT",
                     style = MaterialTheme.typography.headlineSmall.copy(
                         fontWeight = FontWeight.Bold,
                         color = liquidColors.textPrimary,
@@ -215,38 +215,16 @@ fun AuthScreen(
                     }
                 }
 
-                // Display Name (if Register mode)
-                if (isRegisterMode) {
-                    OutlinedTextField(
-                        value = displayName,
-                        onValueChange = { displayName = it },
-                        label = { Text(strings.authDisplayNameOptional) },
-                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = liquidColors.primary) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = liquidColors.primary,
-                            unfocusedBorderColor = liquidColors.surfaceGlassBorder,
-                            focusedTextColor = liquidColors.textPrimary,
-                            unfocusedTextColor = liquidColors.textPrimary
-                        ),
-                        shape = RoundedCornerShape(16.dp),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                        keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) })
-                    )
-                    Spacer(Modifier.height(8.dp))
-                }
-
-                // Email field
+                // Local profile name
                 OutlinedTextField(
-                    value = email,
+                    value = profileName,
                     onValueChange = {
-                        email = it
+                        profileName = it
                         localValidationErr = null
                         onClearError()
                     },
                     label = { Text(strings.authEmailAddress) },
-                    leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = liquidColors.primary) },
+                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, tint = liquidColors.primary) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -256,7 +234,7 @@ fun AuthScreen(
                         unfocusedTextColor = liquidColors.textPrimary
                     ),
                     shape = RoundedCornerShape(16.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) })
                 )
 
@@ -270,7 +248,7 @@ fun AuthScreen(
                         localValidationErr = null
                         onClearError()
                     },
-                    label = { Text(strings.authPasswordMin6) },
+                     label = { Text(if (isRegisterMode) "${strings.authPasswordMin6} · 12+" else strings.authPasswordMin6) },
                     leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = liquidColors.primary) },
                     trailingIcon = {
                         IconButton(
@@ -334,12 +312,16 @@ fun AuthScreen(
                 Button(
                     onClick = {
                         focusManager.clearFocus()
-                        val cleanEmail = email.trim()
-                        if (cleanEmail.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches()) {
-                            localValidationErr = strings.authErrInvalidEmail
+                        val cleanProfileName = profileName.trim()
+                        if (cleanProfileName.isEmpty() || (isRegisterMode && cleanProfileName.length > 40) || (!isRegisterMode && cleanProfileName.length > 254)) {
+                            localValidationErr = if (isRegisterMode) "Enter a profile name of 1–40 characters." else "Enter a valid local profile identifier."
                             return@Button
                         }
-                        if (password.length < 6) {
+                        if (isRegisterMode && password.length < 12) {
+                            localValidationErr = "Use a password with at least 12 characters."
+                            return@Button
+                        }
+                        if (!isRegisterMode && password.length < 6) {
                             localValidationErr = strings.authErrPasswordShort
                             return@Button
                         }
@@ -348,9 +330,9 @@ fun AuthScreen(
                                 localValidationErr = strings.authErrPasswordsMismatch
                                 return@Button
                             }
-                            onRegister(cleanEmail, password, displayName)
+                            onRegister(cleanProfileName, password, cleanProfileName)
                         } else {
-                            onLogin(cleanEmail, password)
+                            onLogin(cleanProfileName, password)
                         }
                     },
                     modifier = Modifier

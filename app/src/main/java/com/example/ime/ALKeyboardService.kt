@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodSubtype
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -293,7 +294,14 @@ class ALKeyboardService : InputMethodService(),
                         },
                         onSubmit = { handleEditorAction() },
                         onCollapse = { requestHideSelf(0) },
-                        onSwitchSystemIme = { switchToNextInputMethod(false) },
+                        onSwitchSystemIme = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                                switchToNextInputMethod(false)
+                            } else {
+                                (getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager)
+                                    ?.showInputMethodPicker()
+                            }
+                        },
                         onMicClick = { handleMicToggle(settings, strings) },
                         onToggleTranslator = {
                             val next = !translatorState.isExpanded

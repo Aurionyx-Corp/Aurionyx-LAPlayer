@@ -18,6 +18,7 @@ import com.example.domain.model.FingerprintSensorPlacement
 import com.example.domain.model.RepeatMode
 import com.example.domain.model.UserProfile
 import com.example.domain.model.VisualizerMode
+import com.example.domain.model.EqualizerPreset
 import com.example.domain.audio.EqualizerSpec
 import com.example.domain.performance.GraphicsPerformanceMode
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.IOException
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "liquid_player_prefs")
@@ -46,7 +49,7 @@ data class PlayerSettings(
     val crossfadeSeconds: Int = 3,
     val clarityMode: Boolean = false, // Clean audiophile path bypassing heavy DSP and clipping
     val autoDownloadCovers: Boolean = true, // Automatic iTunes cover art search & cache
-    val theme: AppTheme = AppTheme.WATER_ON_SAND,
+    val theme: AppTheme = AppTheme.DEEP_OCEAN,
     val language: AppLanguage = AppLanguage.RUSSIAN,
     val visualizerMode: VisualizerMode = VisualizerMode.LIQUID_WAVE,
     val isLiquidBackgroundEnabled: Boolean = true,
@@ -108,6 +111,7 @@ class PlayerPreferences(private val context: Context) {
         val IS_SHUFFLE = booleanPreferencesKey("is_shuffle")
         val EQ_PRESET = stringPreferencesKey("eq_preset")
         val EQ_GAINS = stringPreferencesKey("eq_gains") // comma separated
+        val CUSTOM_EQ_PRESETS = stringPreferencesKey("custom_eq_presets_json")
         val PREAMP_DB = floatPreferencesKey("preamp_db")
         val BASS_BOOST = intPreferencesKey("bass_boost")
         val VIRTUALIZER = intPreferencesKey("virtualizer")
@@ -176,6 +180,69 @@ class PlayerPreferences(private val context: Context) {
         val GRAPHICS_PERFORMANCE_MODE = stringPreferencesKey("graphics_performance_mode")
     }
 
+    val customEqualizerPresetsFlow: Flow<List<EqualizerPreset>> = context.dataStore.data
+        .map { prefs -> decodeCustomPresets(prefs[PreferencesKeys.CUSTOM_EQ_PRESETS].orEmpty()) }
+        .catch { emit(emptyList()) }
+        .flowOn(Dispatchers.IO)
+
+    suspend fun updateCustomEqualizerPresets(presets: List<EqualizerPreset>): List<EqualizerPreset> {
+        val incoming = normalizeCustomPresets(presets)
+        var persisted: List<EqualizerPreset> = emptyList()
+        context.dataStore.edit { prefs ->
+            // Merge against the value read inside the DataStore transaction so concurrent
+            // saves/imports cannot overwrite presets written by another coroutine.
+            val existing = decodeCustomPresets(prefs[PreferencesKeys.CUSTOM_EQ_PRESETS].orEmpty())
+            persisted = normalizeCustomPresets(existing + incoming)
+            prefs[PreferencesKeys.CUSTOM_EQ_PRESETS] = encodeCustomPresets(persisted)
+        }
+        return persisted
+    }
+
+    private fun normalizeCustomPresets(presets: List<EqualizerPreset>): List<EqualizerPreset> =
+        presets.mapNotNull { preset ->
+            val name = preset.name.trim().take(48)
+            if (name.isBlank()) null else EqualizerPreset(
+                name = name,
+                gains = EqualizerSpec.resampleTo10Bands(preset.gains.map {
+                    if (it.isFinite()) EqualizerSpec.clampGain(it) else 0f
+                })
+            )
+        }.associateBy { it.name.lowercase() }.values.toList().let { normalized ->
+            normalized.drop((normalized.size - 100).coerceAtLeast(0))
+        }
+
+    private fun encodeCustomPresets(presets: List<EqualizerPreset>): String =
+        JSONArray().apply {
+            presets.forEach { preset ->
+                put(JSONObject().apply {
+                    put("name", preset.name)
+                    put("gains", JSONArray(preset.gains))
+                })
+            }
+        }.toString()
+
+    private fun decodeCustomPresets(json: String): List<EqualizerPreset> {
+        if (json.isBlank()) return emptyList()
+        return runCatching {
+            val array = JSONArray(json)
+            buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    val name = item.optString("name").trim().take(48)
+                    if (name.isBlank()) continue
+                    val gainsArray = item.optJSONArray("gains") ?: continue
+                    val gains = buildList {
+                        for (band in 0 until gainsArray.length()) {
+                            val value = gainsArray.optDouble(band, 0.0).toFloat()
+                            add(if (value.isFinite()) EqualizerSpec.clampGain(value) else 0f)
+                        }
+                    }
+                    add(EqualizerPreset(name, EqualizerSpec.resampleTo10Bands(gains)))
+                }
+            }.distinctBy { it.name.lowercase() }.take(100)
+        }.getOrElse { emptyList() }
+    }
+
     val settingsFlow: Flow<PlayerSettings> = context.dataStore.data
         .catch { exception ->
             emit(emptyPreferences())
@@ -189,7 +256,7 @@ class PlayerPreferences(private val context: Context) {
             }
             val preamp = EqualizerSpec.clampPreamp(prefs[PreferencesKeys.PREAMP_DB] ?: 0f)
 
-            val themeStr = prefs[PreferencesKeys.THEME] ?: AppTheme.WATER_ON_SAND.id
+            val themeStr = prefs[PreferencesKeys.THEME] ?: AppTheme.DEEP_OCEAN.id
             val theme = AppTheme.fromId(themeStr)
 
             val langCode = prefs[PreferencesKeys.LANGUAGE] ?: AppLanguage.RUSSIAN.code
@@ -245,7 +312,7 @@ class PlayerPreferences(private val context: Context) {
                 isAudioReactiveEnabled = prefs[PreferencesKeys.AUDIO_REACTIVE_ENABLED] ?: true,
                 userProfile = UserProfile(
                     displayName = prefs[PreferencesKeys.USER_DISPLAY_NAME] ?: "Aurionyx User",
-                    email = prefs[PreferencesKeys.USER_EMAIL] ?: "cooolget06@gmail.com",
+                    email = prefs[PreferencesKeys.USER_EMAIL] ?: "",
                     avatarPreset = prefs[PreferencesKeys.USER_AVATAR_PRESET] ?: "neon_aurora",
                     avatarUri = prefs[PreferencesKeys.USER_AVATAR_URI],
                     isLoggedIn = prefs[PreferencesKeys.USER_IS_LOGGED_IN] ?: false
@@ -512,6 +579,65 @@ class PlayerPreferences(private val context: Context) {
     suspend fun setCustomMusicFolders(folders: Set<String>) {
         context.dataStore.edit { prefs ->
             prefs[PreferencesKeys.CUSTOM_MUSIC_FOLDERS] = folders
+        }
+    }
+
+    /**
+     * Apply all portable player settings in one DataStore transaction.
+     * This keeps the settings portion of profile import internally consistent.
+     */
+    suspend fun applyImportedSettings(
+        theme: AppTheme,
+        uiStyle: com.example.domain.model.UiStyle,
+        language: AppLanguage,
+        clarityMode: Boolean,
+        autoDownloadCovers: Boolean,
+        visualizerMode: VisualizerMode,
+        liquidBackgroundEnabled: Boolean,
+        audioReactiveEnabled: Boolean,
+        volume: Float,
+        speed: Float,
+        pitch: Float,
+        equalizerPreset: String,
+        equalizerGains: List<Float>,
+        preampDb: Float,
+        bassBoost: Int,
+        virtualizer: Int,
+        replayGain: Boolean,
+        crossfadeSeconds: Int,
+        noiseSuppressorEnabled: Boolean,
+        softwareNoiseReductionLevel: Float,
+        customMusicFolders: Set<String>
+    ) {
+        val safeVolume = (if (volume.isFinite()) volume else 0.85f).coerceIn(0f, 1f)
+        val safeSpeed = (if (speed.isFinite()) speed else 1f).coerceIn(0.25f, 3f)
+        val safePitch = (if (pitch.isFinite()) pitch else 0f).coerceIn(-12f, 12f)
+        val safeGains = EqualizerSpec.resampleTo10Bands(equalizerGains)
+        val safePreamp = EqualizerSpec.clampPreamp(preampDb)
+        val safeNoiseReduction = (if (softwareNoiseReductionLevel.isFinite()) softwareNoiseReductionLevel else 0f).coerceIn(0f, 1f)
+
+        context.dataStore.edit { prefs ->
+            prefs[PreferencesKeys.THEME] = theme.id
+            prefs[PreferencesKeys.UI_STYLE] = uiStyle.id
+            prefs[PreferencesKeys.LANGUAGE] = language.code
+            prefs[PreferencesKeys.CLARITY_MODE] = clarityMode
+            prefs[PreferencesKeys.AUTO_DOWNLOAD_COVERS] = autoDownloadCovers
+            prefs[PreferencesKeys.VISUALIZER_MODE] = visualizerMode.name
+            prefs[PreferencesKeys.LIQUID_BG_ENABLED] = liquidBackgroundEnabled
+            prefs[PreferencesKeys.AUDIO_REACTIVE_ENABLED] = audioReactiveEnabled
+            prefs[PreferencesKeys.VOLUME] = safeVolume
+            prefs[PreferencesKeys.SPEED] = safeSpeed
+            prefs[PreferencesKeys.PITCH] = safePitch
+            prefs[PreferencesKeys.EQ_PRESET] = equalizerPreset
+            prefs[PreferencesKeys.EQ_GAINS] = safeGains.joinToString(",")
+            prefs[PreferencesKeys.PREAMP_DB] = safePreamp
+            prefs[PreferencesKeys.BASS_BOOST] = bassBoost.coerceIn(0, 100)
+            prefs[PreferencesKeys.VIRTUALIZER] = virtualizer.coerceIn(0, 100)
+            prefs[PreferencesKeys.REPLAY_GAIN] = replayGain
+            prefs[PreferencesKeys.CROSSFADE_SECONDS] = crossfadeSeconds.coerceIn(0, 30)
+            prefs[PreferencesKeys.NOISE_SUPPRESSOR_ENABLED] = noiseSuppressorEnabled
+            prefs[PreferencesKeys.SOFTWARE_NOISE_REDUCTION_LEVEL] = safeNoiseReduction
+            prefs[PreferencesKeys.CUSTOM_MUSIC_FOLDERS] = customMusicFolders
         }
     }
 

@@ -6,6 +6,8 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertFailsWith
+import java.io.IOException
 import kotlin.test.assertTrue
 
 class DesktopFileScannerTest {

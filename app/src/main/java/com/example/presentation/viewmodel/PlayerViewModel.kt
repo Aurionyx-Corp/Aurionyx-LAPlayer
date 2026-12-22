@@ -316,6 +316,12 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
 
     init {
         try {
+            viewModelScope.launch {
+                preferences.customEqualizerPresetsFlow.collect { savedPresets ->
+                    _customPresets.value = savedPresets
+                }
+            }
+
             // Initialize engine & noise suppressor availability off the main thread
             viewModelScope.launch(Dispatchers.IO) {
                 try {
@@ -1134,11 +1140,23 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun saveCustomPreset(presetName: String, gains: List<Float>) {
-        val newPreset = EqualizerPreset(presetName, EqualizerSpec.resampleTo10Bands(gains))
-        _customPresets.update { current ->
-            current.filter { it.name != presetName } + newPreset
+        val cleanName = presetName.trim().take(48)
+        if (cleanName.isBlank()) return
+        val newPreset = EqualizerPreset(
+            cleanName,
+            EqualizerSpec.resampleTo10Bands(gains.map {
+                if (it.isFinite()) EqualizerSpec.clampGain(it) else 0f
+            })
+        )
+        viewModelScope.launch {
+            try {
+                val persisted = preferences.updateCustomEqualizerPresets(listOf(newPreset))
+                _customPresets.value = persisted
+                setEqualizerPreset(cleanName)
+            } catch (error: Exception) {
+                Log.e("Aurionyx", "Could not save custom equalizer preset", error)
+            }
         }
-        setEqualizerPreset(presetName)
     }
 
     fun setBassBoost(strengthPercent: Int) {
@@ -1841,15 +1859,23 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun exportProfile(onSuccess: (ExportResult) -> Unit, onError: (String) -> Unit) {
+    fun exportProfile(passphrase: String, onSuccess: (ExportResult) -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                if (!profileRepository.verifyActiveProfilePassword(passphrase)) {
+                    withContext(Dispatchers.Main) {
+                        onError("The password does not match the active local profile. Guest profiles cannot export protected backups.")
+                    }
+                    return@launch
+                }
                 val currentSettings = preferences.settingsFlow.firstOrNull() ?: PlayerSettings()
                 val playlistsWithTracks = repository.getAllPlaylistsWithTracks()
                 val allTracks = repository.getAllTracksDirect()
                 val favoriteUris = allTracks.filter { it.isFavorite }.map { it.uri }
+                val audioPins = audioPinRepository.getAllPinsDirect()
 
-                val result = ProfileBackupManager.exportProfile(
+                val result = ProfileBackupManager.exportEncryptedBackup(
+                    passphrase = passphrase,
                     context = app,
                     userProfile = _uiState.value.userProfile,
                     settings = currentSettings.copy(
@@ -1870,7 +1896,8 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                     ),
                     customPresets = _customPresets.value,
                     playlistsWithTracks = playlistsWithTracks,
-                    favoriteTrackUris = favoriteUris
+                    favoriteTrackUris = favoriteUris,
+                    audioPins = audioPins
                 )
                 withContext(Dispatchers.Main) {
                     result.onSuccess { onSuccess(it) }
@@ -1884,52 +1911,101 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun importProfile(fileUri: Uri, onSuccess: (String) -> Unit, onError: (String) -> Unit) {
+    fun importProfile(fileUri: Uri, passphrase: String, onSuccess: (String) -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
-            val result = ProfileBackupManager.importProfile(app, fileUri)
+            val result = ProfileBackupManager.importProfile(app, fileUri, passphrase)
             result.onSuccess { backup ->
                 try {
-                    // 1. Profile
-                    updateUserProfile(backup.userProfile)
+                    // Keep the active local account/session. A portable backup must never
+                    // overwrite authentication credentials or switch the active profile.
+                    val activeProfileKey = profileRepository.getActiveEmail()
+                        ?.takeIf { it.isNotBlank() }
+                        ?: _uiState.value.userProfile.email
+                    val currentLocalProfile = _uiState.value.userProfile
+                    val restoredProfile = backup.userProfile.copy(
+                        email = activeProfileKey,
+                        isLoggedIn = currentLocalProfile.isLoggedIn
+                    )
 
-                    // 2. Settings + Engine (marshal engine updates safely onto Main)
-                    withContext(Dispatchers.Main) {
-                        setTheme(backup.theme)
-                        setLanguage(backup.language)
-                        toggleClarityMode(backup.clarityMode)
-                        toggleAutoDownloadCovers(backup.autoDownloadCovers)
-                        setVisualizerMode(backup.visualizerMode)
-                        toggleLiquidBackground(backup.isLiquidBackgroundEnabled)
-                        toggleAudioReactiveBackground(backup.isAudioReactiveEnabled)
-                        setVolume(backup.volume)
-                        setSpeed(backup.speed)
-                        setPitch(backup.pitch)
-                        setBassBoost(backup.bassBoost)
-                        setVirtualizer(backup.virtualizer)
-                        setReplayGain(backup.replayGain)
-                        setCrossfadeSeconds(backup.crossfadeSeconds)
-                    }
+                    // Persist each preference synchronously from this import coroutine.
+                    // Do not call UI setters here: those launch detached coroutines and can
+                    // make the import report success before persistence has completed.
+                    // Validate and persist the local Room profile before changing DataStore.
+                    profileRepository.saveProfile(restoredProfile)
+                    preferences.updateUserProfile(restoredProfile)
+                    preferences.applyImportedSettings(
+                        theme = backup.theme,
+                        uiStyle = backup.uiStyle,
+                        language = backup.language,
+                        clarityMode = backup.clarityMode,
+                        autoDownloadCovers = backup.autoDownloadCovers,
+                        visualizerMode = backup.visualizerMode,
+                        liquidBackgroundEnabled = backup.isLiquidBackgroundEnabled,
+                        audioReactiveEnabled = backup.isAudioReactiveEnabled,
+                        volume = backup.volume,
+                        speed = backup.speed,
+                        pitch = backup.pitch,
+                        equalizerPreset = backup.equalizerPreset,
+                        equalizerGains = backup.equalizerGains,
+                        preampDb = backup.preampDb,
+                        bassBoost = backup.bassBoost,
+                        virtualizer = backup.virtualizer,
+                        replayGain = backup.replayGain,
+                        crossfadeSeconds = backup.crossfadeSeconds,
+                        noiseSuppressorEnabled = backup.noiseSuppressorEnabled,
+                        softwareNoiseReductionLevel = backup.softwareNoiseReductionLevel,
+                        customMusicFolders = backup.customMusicFolders
+                    )
 
-                    // 3. Custom Presets
-                    if (backup.customPresets.isNotEmpty()) {
-                        _customPresets.update { current ->
-                            val map = (current + backup.customPresets).associateBy { it.name }
-                            map.values.toList()
-                        }
-                    }
-                    withContext(Dispatchers.Main) {
-                        setPreampDb(backup.preampDb)
-                        setEqualizerPreset(backup.equalizerPreset)
-                    }
-
-                    // 4. Custom Folders
-                    if (backup.customMusicFolders.isNotEmpty()) {
-                        preferences.setCustomMusicFolders(backup.customMusicFolders)
-                    }
-
-                    // 5. Playlists & Favorites
+                    // Presets, playlists, favorites, and Audio Pins intentionally use
+                    // MERGE semantics in this release candidate. Empty backup collections
+                    // do not delete existing local content. The UI must disclose this.
+                    val mergedPresets = preferences.updateCustomEqualizerPresets(backup.customPresets)
+                    _customPresets.value = mergedPresets
                     val plData = backup.playlists.map { Pair(it.name, it.trackUris) }
                     repository.restorePlaylistsAndFavorites(plData, backup.favoriteTrackUris)
+                    audioPinRepository.restorePins(backup.audioPins)
+
+                    // Apply the persisted settings to the live engine and UI only after
+                    // all awaited persistence operations above have completed.
+                    withContext(Dispatchers.Main) {
+                        runCatching { engine.setVolume(backup.volume) }
+                        runCatching { engine.setSpeedAndPitch(backup.speed, backup.pitch) }
+                        runCatching { engine.setClarityMode(backup.clarityMode) }
+                        runCatching { engine.setPreampDb(backup.preampDb) }
+                        runCatching { engine.applyEqualizerGains(backup.equalizerGains) }
+                        runCatching { engine.setBassBoost(backup.bassBoost) }
+                        runCatching { engine.setVirtualizer(backup.virtualizer) }
+                        runCatching { engine.setNoiseSuppressorEnabled(backup.noiseSuppressorEnabled) }
+                        runCatching { engine.setSoftwareNoiseReductionLevel(backup.softwareNoiseReductionLevel) }
+                        engine.replayGainEnabled = backup.replayGain
+                        engine.crossfadeSeconds = backup.crossfadeSeconds
+                        _uiState.update {
+                            it.copy(
+                                userProfile = restoredProfile,
+                                theme = backup.theme,
+                                uiStyle = backup.uiStyle,
+                                language = backup.language,
+                                clarityMode = backup.clarityMode,
+                                autoDownloadCovers = backup.autoDownloadCovers,
+                                visualizerMode = backup.visualizerMode,
+                                isLiquidBackgroundEnabled = backup.isLiquidBackgroundEnabled,
+                                isAudioReactiveEnabled = backup.isAudioReactiveEnabled,
+                                volume = backup.volume,
+                                speed = backup.speed,
+                                pitchSemitones = backup.pitch,
+                                bassBoost = backup.bassBoost,
+                                virtualizer = backup.virtualizer,
+                                replayGain = backup.replayGain,
+                                crossfadeSeconds = backup.crossfadeSeconds,
+                                preampDb = backup.preampDb,
+                                equalizerPreset = backup.equalizerPreset,
+                                equalizerGains = backup.equalizerGains,
+                                noiseSuppressorEnabled = backup.noiseSuppressorEnabled,
+                                softwareNoiseReductionLevel = backup.softwareNoiseReductionLevel,
+                            )
+                        }
+                    }
 
                     val summary = String.format(s().restoredBackupSummary, backup.playlists.size, backup.customPresets.size)
                     withContext(Dispatchers.Main) {
@@ -2050,10 +2126,10 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun login(email: String, passwordRaw: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
+    fun login(profileName: String, passwordRaw: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val res = profileRepository.login(email, passwordRaw)
+                val res = profileRepository.login(profileName, passwordRaw)
                 res.onSuccess { profile ->
                     _uiState.update {
                         it.copy(
@@ -2084,10 +2160,10 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun register(email: String, passwordRaw: String, displayName: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
+    fun register(profileName: String, passwordRaw: String, displayName: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val res = profileRepository.register(email, passwordRaw, displayName)
+                val res = profileRepository.register(profileName, passwordRaw, displayName)
                 res.onSuccess { profile ->
                     _uiState.update {
                         it.copy(

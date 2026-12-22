@@ -40,14 +40,39 @@ jobs:
           echo "STORE_PASSWORD=$ANDROID_STORE_PASSWORD" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
 
+      - name: Verify upload certificate alias and print public fingerprint
+        shell: bash
+        run: |
+          set -euo pipefail
+          keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias upload | grep -E 'Alias name:|SHA256:'
+
+      - name: Run Android unit tests
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Run Android release lint
+        run: ./gradlew :app:lintRelease
+
       - name: Build signed Android release APK
         run: ./gradlew :app:assembleRelease
+
+      - name: Verify APK signature and generate checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK" || { echo "Release APK was not produced"; exit 1; }
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
+          test -n "$APKSIGNER" || { echo "Android apksigner was not found"; exit 1; }
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          sha256sum "$APK" > "$APK.sha256"
 
       - name: Upload signed Android release APK
         uses: actions/upload-artifact@v4
         with:
           name: LAPlayer-5-NEXT-Android-release-signed
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/release/*.apk.sha256
           if-no-files-found: error
           retention-days: 30
 

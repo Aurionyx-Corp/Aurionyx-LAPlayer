@@ -41,7 +41,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
                 android:letterSpacing="0.08"
-                android:text="AURIONYX • LAPLAYER 3.0"
+                android:text="@string/notification_brand_badge"
                 android:textColor="#B8C2D4"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -54,7 +54,7 @@
                 android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
-                android:text="LAPlayer 3.0"
+                android:text="@string/notification_app_title"
                 android:textColor="#FFF5F7FA"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -67,7 +67,7 @@
                 android:ellipsize="end"
                 android:fontFamily="sans-serif"
                 android:maxLines="1"
-                android:text="Hi-Res Liquid Audio Engine"
+                android:text="@string/notification_engine_label"
                 android:textColor="#FFD8E0EC"
                 android:textSize="13sp" />
 
@@ -79,7 +79,7 @@
                 android:ellipsize="end"
                 android:fontFamily="sans-serif"
                 android:maxLines="1"
-                android:text="Liquid Calm Edition"
+                android:text="@string/notification_edition_label"
                 android:textColor="#99A8B8CC"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -97,7 +97,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="@drawable/bg_notification_btn_circle"
-            android:contentDescription="Previous"
+            android:contentDescription="@string/notification_previous"
             android:padding="8dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_notif_prev" />
@@ -109,7 +109,7 @@
             android:layout_marginStart="8dp"
             android:layout_marginEnd="8dp"
             android:background="@drawable/bg_notification_btn_circle"
-            android:contentDescription="Play or Pause"
+            android:contentDescription="@string/notification_play_pause"
             android:padding="8dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_notif_play" />
@@ -119,7 +119,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="@drawable/bg_notification_btn_circle"
-            android:contentDescription="Next"
+            android:contentDescription="@string/notification_next"
             android:padding="8dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_notif_next" />
@@ -130,7 +130,7 @@
             android:layout_height="48dp"
             android:layout_marginStart="16dp"
             android:background="@drawable/bg_notification_btn_circle"
-            android:contentDescription="Stop"
+            android:contentDescription="@string/notification_stop"
             android:padding="8dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_notif_stop" />

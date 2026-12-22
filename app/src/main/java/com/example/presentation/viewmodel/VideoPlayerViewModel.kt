@@ -1,3 +1,4 @@
+@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 package com.example.presentation.viewmodel
 
 import android.app.Application
@@ -44,6 +45,7 @@ enum class VideoSortMode {
     SIZE_DESC
 }
 
+@androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 enum class VideoAspectRatio(val title: String, val mode: Int) {
     FIT("Fit", AspectRatioFrameLayout.RESIZE_MODE_FIT),
     ZOOM("Zoom", AspectRatioFrameLayout.RESIZE_MODE_ZOOM),

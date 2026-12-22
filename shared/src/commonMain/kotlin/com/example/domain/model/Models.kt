@@ -9,7 +9,7 @@ enum class AppTheme(
     val culturalLanguage: AppLanguage? = null
 ) {
     WATER_ON_SAND("water_on_sand", "Water on Sand", "Calm Liquid"),
-    DEEP_OCEAN("deep_ocean", "Deep Ocean", "Serene"),
+    DEEP_OCEAN("deep_ocean", "Ocean Glass", "Abyssal Calm"),
     COFFEE_CREAM("coffee_cream", "Coffee & Cream", "Warm Cozy"),
     WINE_ROSE("wine_rose", "Wine & Rose", "Rich Velvet"),
     MINT_WATER("mint_water", "Mint & Water", "Fresh Pure"),
@@ -39,7 +39,7 @@ enum class AppTheme(
 
     companion object {
         fun fromId(id: String): AppTheme {
-            return entries.find { it.id.equals(id, ignoreCase = true) } ?: WATER_ON_SAND
+            return entries.find { it.id.equals(id, ignoreCase = true) } ?: DEEP_OCEAN
         }
     }
 }
@@ -186,7 +186,7 @@ data class EqualizerPreset(
 )
 
 data class UserProfile(
-    val email: String = "cooolget06@gmail.com",
+    val email: String = "",
     val displayName: String = "Aurionyx User",
     val avatarPreset: String = "neon_aurora",
     val avatarUri: String? = null,

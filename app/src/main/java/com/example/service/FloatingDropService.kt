@@ -81,6 +81,7 @@ private class ServiceLifecycleOwner : LifecycleOwner, ViewModelStoreOwner, Saved
     }
 }
 
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 class FloatingDropService : Service() {
 
     companion object {

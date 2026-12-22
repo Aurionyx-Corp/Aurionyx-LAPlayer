@@ -65,12 +65,13 @@ internal fun liquidPaletteForTheme(theme: AppTheme, agslScale: Boolean = false):
             intensity = if (agslScale) 0.50f else 0.45f
         )
         AppTheme.DEEP_OCEAN -> LiquidThemePalette(
-            baseColor = Color(0xFF0A1E2E),
-            primaryColor = Color(0xFF1B4965),
-            secondaryColor = Color(0xFF5FA8D3),
-            accentColor = Color(0xFF62B6CB),
-            sheenColor = Color(0xFFBEE9E8),
-            intensity = if (agslScale) 0.55f else 0.50f
+            // Ocean Glass: deep-water base, turquoise caustics, and restrained bioluminescent highlights.
+            baseColor = Color(0xFF061B2B),
+            primaryColor = Color(0xFF0B5876),
+            secondaryColor = Color(0xFF1596AE),
+            accentColor = Color(0xFF55D5D9),
+            sheenColor = Color(0xFFB8F3F0),
+            intensity = if (agslScale) 0.42f else 0.38f
         )
         AppTheme.COFFEE_CREAM -> LiquidThemePalette(
             baseColor = Color(0xFFF5EFE6),

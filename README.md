@@ -11,7 +11,7 @@ LAPlayer is part of the Aurionyx software ecosystem. The project focuses on loca
 
 ## Product direction
 
-The current development direction is **LAPlayer 5 NEXT**, including a refreshed Windows interface inspired by a calm liquid-glass visual language and closer visual alignment between desktop and Android.
+The current development direction is **LAPlayer 5 NEXT**, including the Ocean Glass visual direction: an ocean-inspired HarmonyOS 7 / Liquid Glass interface shared across Android and Windows, with desktop-appropriate navigation and controls.
 
 The 5 NEXT work is under development. Check the repository's Releases and Actions pages for available builds; preview artifacts are not the same as a stable public release.
 

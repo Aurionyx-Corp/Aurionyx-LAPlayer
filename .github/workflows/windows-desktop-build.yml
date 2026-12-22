@@ -1,0 +1,188 @@
+permissions:
+  contents: read
+
+name: Windows Desktop Build
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - ai/windows-desktop-audit
+      - ai/windows-audio-playback-fix
+      - feature/al-keyboard-whisper-expressive
+    paths:
+      - "app/**"
+      - "shared/**"
+      - "desktopApp/**"
+      - "gradle/**"
+      - ".github/workflows/**"
+      - "gradlew.bat"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configure Android SDK for Gradle
+        shell: pwsh
+        run: |
+          $sdk = "C:\\Android\\android-sdk"
+          if (-not (Test-Path $sdk)) {
+            throw "Android SDK was not found at $sdk on the hosted runner."
+          }
+          Add-Content -Path $env:GITHUB_ENV -Value "ANDROID_HOME=$sdk"
+          Add-Content -Path $env:GITHUB_ENV -Value "ANDROID_SDK_ROOT=$sdk"
+          $sdkManager = Join-Path $sdk "cmdline-tools\\latest\\bin\\sdkmanager.bat"
+          if (-not (Test-Path $sdkManager)) {
+            $sdkManager = Get-ChildItem (Join-Path $sdk "cmdline-tools") -Directory |
+              Sort-Object Name -Descending |
+              ForEach-Object { Join-Path $_.FullName "bin\\sdkmanager.bat" } |
+              Where-Object { Test-Path $_ } |
+              Select-Object -First 1
+          }
+          if (-not $sdkManager) {
+            throw "Android SDK command-line tools were not found."
+          }
+          & $sdkManager --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools"
+          if ($LASTEXITCODE -ne 0) { throw "Android SDK package installation failed." }
+
+      - name: Install WiX Toolset for jpackage
+        shell: pwsh
+        run: |
+          choco install wixtoolset --yes --no-progress
+          $wix = Get-ChildItem "C:\\Program Files (x86)" -Directory -Filter "WiX Toolset*" |
+            Sort-Object Name -Descending |
+            Select-Object -First 1
+          if ($null -eq $wix) {
+            throw "WiX Toolset installation directory was not found."
+          }
+          $bin = Join-Path $wix.FullName "bin"
+          if (-not (Test-Path (Join-Path $bin "candle.exe"))) {
+            throw "WiX candle.exe was not found in $bin."
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+
+      - name: Download and stage official VLC runtime
+        shell: pwsh
+        run: |
+          $version = "3.0.24"
+          $archive = Join-Path $env:RUNNER_TEMP "vlc-$version-win64.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "vlc-extracted"
+          $url = "https://downloads.videolan.org/videolan/vlc/$version/win64/vlc-$version-win64.zip"
+          $expectedSha256 = "fcf30850371ad10c9373cc4f0f4501e7dee49e3e9ae9f20c72fb2661a1ca6323"
+
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          $archiveSize = (Get-Item -Path $archive).Length
+          Write-Host "Downloaded official VLC archive: $archiveSize bytes"
+          if ($archiveSize -lt 50000000) {
+            throw "The VLC download is unexpectedly small; refusing to package an incomplete response."
+          }
+          $actualSha256 = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -ne $expectedSha256) {
+            throw "VLC archive checksum mismatch. Expected $expectedSha256, got $actualSha256."
+          }
+
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $vlcRoot = Get-ChildItem $extract -Directory |
+            Where-Object { Test-Path (Join-Path $_.FullName "libvlc.dll") } |
+            Select-Object -First 1
+          if ($null -eq $vlcRoot) {
+            throw "The official VLC archive did not contain libvlc.dll."
+          }
+
+          $destination = Join-Path $env:GITHUB_WORKSPACE "desktopApp/resources/windows/vlc"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -Path (Join-Path $vlcRoot.FullName "*") -Destination $destination -Recurse -Force
+
+          if (-not (Test-Path (Join-Path $destination "libvlccore.dll")) -or
+              -not (Test-Path (Join-Path $destination "plugins"))) {
+            throw "The staged VLC runtime is incomplete."
+          }
+
+      - name: Generate VLC runtime inventory for licensing review
+        shell: pwsh
+        run: |
+          $runtime = Join-Path $env:GITHUB_WORKSPACE "desktopApp/resources/windows/vlc"
+          $manifest = Join-Path $env:RUNNER_TEMP "vlc-runtime-manifest.csv"
+          if (-not (Test-Path $runtime)) {
+            throw "Staged VLC runtime directory is missing."
+          }
+          $root = (Resolve-Path $runtime).Path.TrimEnd('\\')
+          $entries = Get-ChildItem -Path $root -Recurse -File | ForEach-Object {
+            $relative = $_.FullName.Substring($root.Length).TrimStart('\\')
+            $hash = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            [PSCustomObject]@{
+              RelativePath = $relative
+              SizeBytes = $_.Length
+              SHA256 = $hash
+            }
+          }
+          if (-not $entries) {
+            throw "VLC runtime inventory is empty."
+          }
+          $entries | Sort-Object RelativePath | Export-Csv -Path $manifest -NoTypeInformation -Encoding utf8
+          Write-Host "Inventoried $($entries.Count) staged VLC files."
+          $entries | Where-Object { $_.RelativePath -match '(^|[\\\\/])plugins([\\\\/])' } |
+            Group-Object { ($_.RelativePath -split '[\\\\/]')[1] } |
+            Sort-Object Name |
+            ForEach-Object { Write-Host ("Plugin group: {0} ({1} files)" -f $_.Name, $_.Count) }
+
+      - name: Set up Gradle from the project wrapper
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run Windows desktop tests
+        shell: pwsh
+        run: |
+          .\gradlew.bat :desktopApp:test --no-daemon --no-configuration-cache --stacktrace
+
+      - name: Build Windows installers
+        shell: pwsh
+        run: |
+          .\gradlew.bat :desktopApp:packageExe :desktopApp:packageMsi --no-daemon --no-configuration-cache --stacktrace
+
+      - name: Generate Windows installer checksums
+        shell: pwsh
+        run: |
+          $packages = Get-ChildItem -Path "desktopApp/build/compose/binaries" -Recurse -File |
+            Where-Object { $_.Extension -in @(".exe", ".msi") }
+          if (-not $packages) {
+            throw "No Windows EXE or MSI installers were produced."
+          }
+          foreach ($package in $packages) {
+            $hash = (Get-FileHash -Path $package.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            Set-Content -Path "$($package.FullName).sha256" -Value "$hash *$($package.Name)" -Encoding ascii
+          }
+
+      - name: Upload VLC runtime inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAPlayer-VLC-3.0.24-runtime-inventory
+          path: ${{ runner.temp }}/vlc-runtime-manifest.csv
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAPlayer-Windows-5-NEXT
+          path: desktopApp/build/compose/binaries/**
+          if-no-files-found: error
+          retention-days: 14

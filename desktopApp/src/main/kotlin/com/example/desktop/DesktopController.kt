@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.data.audio.ResilientDesktopAudioEngine
+import com.example.data.cover.DesktopAutoCoverArtManager
 import com.example.data.converter.DesktopFfmpegConverter
 import com.example.data.prefs.DesktopPreferencesStore
 import com.example.data.prefs.DesktopSettings
@@ -19,6 +20,7 @@ import com.example.domain.model.AudioExportFormat
 import com.example.domain.model.EqualizerPreset
 import com.example.domain.model.Track
 import com.example.domain.runtime.NativeRuntimeStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -56,6 +58,7 @@ class DesktopController {
         audioEngine.switchForVlcProbe(vlcProbe)
     }
     val fileScanner = DesktopFileScanner()
+    private val coverArtManager = DesktopAutoCoverArtManager()
     val batchConverter = DesktopFfmpegConverter(prefsStore)
 
     var settings by mutableStateOf(prefsStore.load())
@@ -65,6 +68,8 @@ class DesktopController {
     var searchQuery by mutableStateOf("")
     val libraryTracks = mutableStateListOf<Track>()
     var isScanning by mutableStateOf(false)
+        private set
+    var scanError by mutableStateOf<String?>(null)
         private set
 
     var showNativeSetupDialog by mutableStateOf(false)
@@ -79,6 +84,7 @@ class DesktopController {
     @Volatile
     private var cancelConversionFlag = false
     private var conversionJob: Job? = null
+    private var coverLookupJob: Job? = null
 
     val runtimeStatus: StateFlow<NativeRuntimeStatus> = runtimeManager.status
 
@@ -92,10 +98,37 @@ class DesktopController {
     fun scanLibrary() {
         scope.launch {
             isScanning = true
-            val scanned = fileScanner.scanLibrary(settings.libraryFolders)
-            libraryTracks.clear()
-            libraryTracks.addAll(scanned)
-            isScanning = false
+            scanError = null
+            try {
+                val scanned = fileScanner.scanLibrary(settings.libraryFolders)
+                libraryTracks.clear()
+                libraryTracks.addAll(scanned)
+
+                // Resolve missing artwork in the background so the library appears immediately.
+                coverLookupJob?.cancel()
+                coverLookupJob = scope.launch {
+                    scanned.forEach { scannedTrack ->
+                        if (scannedTrack.albumArtUri.isNullOrBlank()) {
+                            val coverUri = coverArtManager.searchAndDownloadCover(scannedTrack)
+                            if (!coverUri.isNullOrBlank()) {
+                                val index = libraryTracks.indexOfFirst { it.id == scannedTrack.id }
+                                if (index >= 0) {
+                                    libraryTracks[index] = libraryTracks[index].copy(albumArtUri = coverUri)
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // Keep the last successfully loaded library visible if a folder becomes
+                // unavailable or a scan fails; do not leave the UI in a permanent loading state.
+                scanError = error.message?.takeIf { it.isNotBlank() }
+                    ?: "Unable to scan the selected music folders."
+            } finally {
+                isScanning = false
+            }
         }
     }
 
@@ -305,6 +338,7 @@ class DesktopController {
 
     fun shutdown() {
         conversionJob?.cancel()
+        coverLookupJob?.cancel()
         audioEngine.release()
         scope.cancel()
     }

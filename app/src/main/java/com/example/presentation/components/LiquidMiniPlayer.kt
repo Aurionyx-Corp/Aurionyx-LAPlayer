@@ -63,38 +63,38 @@ fun LiquidMiniPlayer(
     LiquidGlassCard(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
             .testTag("mini_player_card"),
-        shape = RoundedCornerShape(28.dp),
-        elevation = 16.dp,
+        shape = RoundedCornerShape(22.dp),
+        elevation = 8.dp,
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
             Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.28f)
         ),
-        backgroundColor = if (colors.isDark) Color(0xD90E131D) else Color(0xECFFFFFF),
+        backgroundColor = if (colors.isDark) Color(0xB80E131D) else Color(0xCCFFFFFF),
         onClick = onClick
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Mini Artwork
                 CoverArtwork(
                     track = currentTrack,
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(16.dp)),
-                    shape = RoundedCornerShape(16.dp),
-                    elevation = 4.dp,
+                        .size(42.dp)
+                        .clip(RoundedCornerShape(14.dp)),
+                    shape = RoundedCornerShape(14.dp),
+                    elevation = 2.dp,
                     showGlassGloss = true,
                     isRotatingVinyl = false,
                     isPlaying = isPlaying
                 )
 
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(10.dp))
 
                 // Title & Artist
                 Column(
@@ -129,7 +129,7 @@ fun LiquidMiniPlayer(
                     onClick = onPrevious,
                     interactionSource = prevInteraction,
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(44.dp)
                         .harmonyElasticPress(interactionSource = prevInteraction, pressedScale = 0.95f)
                         .testTag("mini_previous_btn")
                 ) {
@@ -191,7 +191,7 @@ fun LiquidMiniPlayer(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(2.dp)
+                    .height(1.5.dp)
                     .background(if (colors.isDark) Color(0x22FFFFFF) else Color(0x18000000))
             ) {
                 Box(

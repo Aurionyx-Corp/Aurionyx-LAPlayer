@@ -73,6 +73,19 @@ fun DesktopSettingsPane(
                     artworkSize = 156.dp,
                     showInteractiveHint = false
                 )
+                Text(
+                    text = "Aurionyx Corporation  •  Ocean Glass",
+                    color = colors.accentCyan,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.6.sp
+                )
+                Text(
+                    text = "LAPlayer ${SharedBuildInfo.VERSION_NAME}  /  DESKTOP EDITION",
+                    color = colors.textSecondary,
+                    fontSize = 11.sp,
+                    fontFamily = LocalLiquidMonoFontFamily.current
+                )
             }
         }
 

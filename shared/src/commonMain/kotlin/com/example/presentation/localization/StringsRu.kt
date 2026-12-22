@@ -244,7 +244,7 @@ val stringsRu: AppStrings = object : AppStrings {
     override val drawerAccountSection = "Аккаунт"
     override val drawerVinylMode = "Режим винила"
     override val profileBackup = "Профиль и резервная копия"
-    override val profileBackupDesc = "Локальное сохранение настроек, плейлистов и эквалайзера"
+    override val profileBackupDesc = "Резервная копия настроек. При импорте плейлисты, избранное и закладки объединяются с данными устройства; существующие записи не удаляются."
     override val exportProfile = "Экспорт профиля (.lapprofile)"
     override val importProfile = "Импорт профиля (.lapprofile)"
     override val profileExportDialogTitle = "Резервная копия создана"
@@ -426,7 +426,7 @@ val stringsRu: AppStrings = object : AppStrings {
     override val exportShortBtn = "Экспорт"
     override val importShortBtn = "Импорт"
     override val exportContentsSummary = "%d плейлистов • %d пресетов"
-    override val restoredBackupSummary = "Восстановлено: профиль, настройки, %d плейлистов, %d пресетов"
+    override val restoredBackupSummary = "Импорт завершён: настройки обновлены; плейлисты и пресеты объединены (%d, %d)"
     override val exportFailedPrefix = "Ошибка экспорта: "
     override val importFailedPrefix = "Ошибка импорта: "
     override val failedOpenFilePicker = "Не удалось открыть выбор файла"
@@ -455,7 +455,7 @@ val stringsRu: AppStrings = object : AppStrings {
     override val authSignInTab = "Вход"
     override val authRegisterTab = "Регистрация"
     override val authDisplayNameOptional = "Имя (необязательно)"
-    override val authEmailAddress = "Электронная почта"
+    override val authEmailAddress = "Имя профиля"
     override val authPasswordMin6 = "Пароль (мин. 6 символов)"
     override val authTogglePassword = "Показать / скрыть пароль"
     override val authConfirmPassword = "Подтвердите пароль"
@@ -498,12 +498,12 @@ val stringsRu: AppStrings = object : AppStrings {
     override val drawerEditionSubtitle = "Liquid Calm Edition"
 
     // About & Legal
-    override val aboutHeaderSubtitle = "LAPlayer v4.0 | Liquid Calm & AIMP Mobile"
+    override val aboutHeaderSubtitle = "LAPlayer 5 NEXT | Liquid Calm & AIMP Mobile"
     override val aboutDescription = "Аудио- и видеоплеер нового поколения в стиле жидкого стекла со студийным DSP, FFmpeg-конвертером и локальной приватностью."
     override val aboutLocalPrivacyTitle = "Локальная приватность"
     override val aboutLocalPrivacyBody = "Все ваши данные остаются исключительно на вашем устройстве. Мы не собираем, не храним и не передаём историю прослушивания или медиафайлы на внешние серверы."
     override val aboutGotIt = "Понятно"
-    override val aboutFeedbackEmailSubject = "Отзыв LAPlayer 4.0"
+    override val aboutFeedbackEmailSubject = "Отзыв LAPlayer 5 NEXT"
     override val aboutFeedbackChooser = "Отправить отзыв"
     override val aboutFeedbackBtn = "Написать разработчику (cooolget06@gmail.com)"
     override val aboutShareAppText = "Попробуй LAPlayer от Aurionyx — стильный медиаплеер с эффектом жидкого стекла!"
@@ -579,7 +579,7 @@ val stringsRu: AppStrings = object : AppStrings {
           Aurionyx Creative Audio Labs
 
         • Продукт:
-          LAPlayer 3.0 (Liquid Audio Player)
+          LAPlayer 5 NEXT (Liquid Audio Player)
 
         • Год релиза: 2026
         • Поддержка ОС: Android 7.0+
@@ -593,7 +593,7 @@ val stringsRu: AppStrings = object : AppStrings {
     override val aimpBookmarks = "Закладки"
     override val aimpLiquidGlassMode = "Режим Liquid Glass"
     override val aimpExit = "Выход"
-    override val aimpSettingsTitle = "AIMP Настройки // LAPlayer 3.0"
+    override val aimpSettingsTitle = "AIMP Настройки // LAPlayer 5 NEXT"
     override val aimpEqPresetFormat = "Пресет: %s"
     override val aimpEqPresetsHeader = "Пресеты эквалайзера"
     override val aimpStudioDspHeader = "Студийные эффекты (DSP)"

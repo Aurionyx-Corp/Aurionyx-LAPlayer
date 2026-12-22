@@ -26,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.security.MessageDigest
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
@@ -131,7 +132,10 @@ class WhisperAndSrtEngineTest {
                 "https://example.invalid/mirror-404/whisper.tflite",
                 "https://example.invalid/mirror-ok/whisper.tflite"
             ),
-            client = failoverClient
+            client = failoverClient,
+            expectedSha256 = MessageDigest.getInstance("SHA-256")
+                .digest(validTflitePayload)
+                .joinToString("") { "%02x".format(it) }
         )
         assertTrue("Expected mirror failover to succeed", result.isSuccess)
         val ready = result.getOrThrow()

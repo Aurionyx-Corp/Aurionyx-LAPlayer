@@ -261,12 +261,12 @@ class DesktopVlcAudioEngine(
             backendType = EngineBackendType.DESKTOP_VLC_WASAPI
         )
 
-        val f = factory ?: return
-        val mp = mediaPlayer ?: return
-        val mlp = mediaListPlayer ?: return
+        val f = factory ?: return reportPlaybackFailure("start playback", IllegalStateException("VLC engine is not initialized"))
+        val mp = mediaPlayer ?: return reportPlaybackFailure("start playback", IllegalStateException("VLC media player is unavailable"))
+        val mlp = mediaListPlayer ?: return reportPlaybackFailure("start playback", IllegalStateException("VLC playlist player is unavailable"))
 
-        if (gaplessEnabled) {
-            runCatching {
+        val result = runCatching {
+            if (gaplessEnabled) {
                 activeMediaListRef?.release()
                 val listRef = f.media().newMediaListRef()
                 val mediaList = listRef.newMediaList()
@@ -281,29 +281,24 @@ class DesktopVlcAudioEngine(
                 } else {
                     mp.media().startPaused(toMrl(current.uri))
                 }
-                mp.audio().setEqualizer(persistentEqualizer)
-                applyEqualizerCurve()
-                applyVolume()
-                mp.controls().setRate(speed)
-            }
-        } else {
-            runCatching {
+            } else {
                 val mrl = toMrl(current.uri)
                 if (playImmediately) {
                     mp.media().play(mrl)
                 } else {
                     mp.media().startPaused(mrl)
                 }
-                mp.audio().setEqualizer(persistentEqualizer)
-                applyEqualizerCurve()
-                applyVolume()
-                mp.controls().setRate(speed)
             }
+            mp.audio().setEqualizer(persistentEqualizer)
+            applyEqualizerCurve()
+            applyVolume()
+            mp.controls().setRate(speed)
         }
+        result.onFailure { reportPlaybackFailure("open ${current.title}", it) }
     }
 
     override suspend fun play() {
-        runCatching {
+        val result = runCatching {
             if (gaplessEnabled && activeMediaListRef != null) {
                 mediaListPlayer?.controls()?.setPause(false)
                 if (mediaPlayer?.status()?.isPlaying != true && currentIndex in queue.indices) {
@@ -312,9 +307,25 @@ class DesktopVlcAudioEngine(
             } else {
                 mediaPlayer?.controls()?.play()
             }
-            _state.value = _state.value.copy(isPlaying = true)
-            startSpectrumTicker()
         }
+        result.onSuccess {
+            _state.value = _state.value.copy(isPlaying = true, errorMessage = null)
+            startSpectrumTicker()
+        }.onFailure {
+            reportPlaybackFailure("resume playback", it)
+        }
+    }
+
+    private fun reportPlaybackFailure(action: String, cause: Throwable) {
+        val detail = cause.message?.takeIf { it.isNotBlank() }
+            ?: cause::class.simpleName
+            ?: "Unknown VLC error"
+        _state.value = _state.value.copy(
+            isPlaying = false,
+            isBuffering = false,
+            errorMessage = "Could not $action: $detail"
+        )
+        stopSpectrumTicker()
     }
 
     override suspend fun pause() {

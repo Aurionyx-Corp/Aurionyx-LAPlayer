@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.example.domain.model.UserProfile
 import com.example.presentation.localization.AppStrings
 import com.example.presentation.platform.PlatformAsyncArtwork
+import com.example.shared.SharedBuildInfo
 import com.example.presentation.theme.LocalLiquidColors
 import com.example.presentation.theme.LocalLiquidMonoFontFamily
 
@@ -133,7 +134,7 @@ fun UnifiedMediaTopBar(
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {
                                 Text(
-                                    text = "4.0",
+                                    text = SharedBuildInfo.VERSION_NAME,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = LocalLiquidMonoFontFamily.current,
                                         fontFeatureSettings = "tnum",
