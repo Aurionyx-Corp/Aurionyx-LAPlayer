@@ -6,6 +6,7 @@ on:
       - design/windows-hmos7-redesign
       - security/profile-and-backup-hardening
       - feature/al-keyboard-whisper-expressive
+      - hardening/android-release-signature-gate
       - hardening/durable-equalizer-presets
   pull_request:
     branches:
