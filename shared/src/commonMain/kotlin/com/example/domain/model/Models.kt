@@ -186,7 +186,7 @@ data class EqualizerPreset(
 )
 
 data class UserProfile(
-    val email: String = "cooolget06@gmail.com",
+    val email: String = "",
     val displayName: String = "Aurionyx User",
     val avatarPreset: String = "neon_aurora",
     val avatarUri: String? = null,
