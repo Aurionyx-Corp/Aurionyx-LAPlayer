@@ -1930,8 +1930,9 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                     // Persist each preference synchronously from this import coroutine.
                     // Do not call UI setters here: those launch detached coroutines and can
                     // make the import report success before persistence has completed.
-                    preferences.updateUserProfile(restoredProfile)
+                    // Validate and persist the local Room profile before changing DataStore.
                     profileRepository.saveProfile(restoredProfile)
+                    preferences.updateUserProfile(restoredProfile)
                     preferences.applyImportedSettings(
                         theme = backup.theme,
                         uiStyle = backup.uiStyle,
