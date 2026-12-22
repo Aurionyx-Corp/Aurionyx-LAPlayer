@@ -106,7 +106,7 @@ References:
 
 - Android FFmpegKit is a potentially compatible LGPL component, but the exact AAR, transitive native contents and corresponding-source/notice bundle remain unverified.
 - LiteRT and the selected Whisper model have Apache-2.0 declarations; required notices still need to be packaged and the exact model binary hash retained.
-- Windows has a confirmed GPLv3 vlcj dependency and a full VLC runtime with unresolved module-level licensing. The product-level route is now selected as proprietary; commercial vlcj terms and separate VLC/plugin permissions remain unconfirmed.
+- Windows has a confirmed GPLv3 vlcj dependency and a full VLC runtime with unresolved module-level licensing. The product-level route is selected as proprietary; commercial vlcj terms and separate VLC/plugin permissions remain unconfirmed. VideoLAN distinguishes the VLC application (GPLv2-or-later, potentially effectively GPLv3 on platforms due to dependencies) from libVLC (LGPLv2-or-later), but this does not clear the actual 584-file Windows bundle without mapping the exact shipped binaries and plugins.
 - The public release remains blocked. No license was changed and no public binary was published.
 
 
@@ -118,3 +118,17 @@ References:
 - If vlcj commercial terms cannot be obtained or do not fit, evaluate replacing the binding/runtime architecture rather than silently switching the application to GPLv3.
 - Keep Windows public distribution blocked until written license terms, VLC/plugin obligations, exact component notices, and any corresponding-source requirements are reviewed and recorded.
 - Android remains on its independent dependency audit track; this product-level decision does not clear FFmpegKit, LiteRT, Whisper, or other Android components.
+
+
+### Updated commercial licensing research — 2026-12-22
+
+- Caprica's current commercial licensing page describes a single-product license. For the general commercial route, the license remains valid while the subscription is maintained. It separately describes a one-time perpetual license for freelancers and other small businesses with gross annual income under GBP 500,000. Caprica states commercial license sales are business-to-business; an individual may qualify for a free license at Caprica's discretion. Eligibility and the correct route for Aurionyx Corporation have not been established.
+- The older downloadable “Standard Offer” PDF describes a one-time license and should not be treated as the current universal pricing/terms page. Use the current licensing page and obtain written terms for the named product before relying on any offer.
+- A commercial vlcj license is only for vlcj as described in the agreement. It must not be assumed to grant rights to redistribute VLC, libVLC, plugins, codecs, or other bundled components.
+- VideoLAN's current VLC repository README states VLC is GPLv2-or-later (and may be effectively GPLv3 on some platforms due to dependencies), while libVLC is LGPLv2-or-later and can be embedded in differently licensed applications subject to the LGPL and the actual dependency licenses. The exact packaged Windows runtime still needs per-file/module review; do not infer the whole bundle is cleared merely because libVLC is LGPL.
+- Next step: an authorized representative for the legal entity should review the current commercial terms and, if appropriate, request a written quote/license agreement. No contact or purchase has been initiated from this repository workflow.
+
+Current references:
+- https://capricasoftware.co.uk/buy
+- https://www.capricasoftware.co.uk/projects/vlcj
+- https://github.com/videolan/vlc#license
