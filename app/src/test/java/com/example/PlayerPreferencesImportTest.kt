@@ -85,4 +85,14 @@ class PlayerPreferencesImportTest {
         assertEquals(expected, recreatedInstance.customEqualizerPresetsFlow.first())
     }
 
+
+    @Test
+    fun freshPreferencesDoNotInventAProfileIdentity() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.filesDir.resolve("datastore/liquid_player_prefs.preferences_pb").delete()
+        val saved = PlayerPreferences(context).settingsFlow.first()
+
+        assertEquals("", saved.userProfile.email)
+    }
+
 }
