@@ -106,7 +106,7 @@ References:
 
 - Android FFmpegKit is a potentially compatible LGPL component, but the exact AAR, transitive native contents and corresponding-source/notice bundle remain unverified.
 - LiteRT and the selected Whisper model have Apache-2.0 declarations; required notices still need to be packaged and the exact model binary hash retained.
-- Windows has a confirmed GPLv3 vlcj dependency and a full VLC runtime with unresolved module-level licensing. The absence of a project `LICENSE` file makes the intended app licensing route unresolved.
+- Windows has a confirmed GPLv3 vlcj dependency and a full VLC runtime with unresolved module-level licensing. The product-level route is now selected as proprietary; commercial vlcj terms and separate VLC/plugin permissions remain unconfirmed.
 - The public release remains blocked. No license was changed and no public binary was published.
 
 
