@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.preferences.PlayerPreferences
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.AppTheme
+import com.example.domain.model.EqualizerPreset
 import com.example.domain.model.UiStyle
 import com.example.domain.model.VisualizerMode
 import kotlinx.coroutines.flow.first
@@ -68,4 +69,20 @@ class PlayerPreferencesImportTest {
         assertEquals(1f, saved.softwareNoiseReductionLevel, 0.001f)
         assertEquals(setOf("content://music/one", "content://music/two"), saved.customMusicFolders)
     }
+    @Test
+    fun customEqualizerPresetsSurvivePreferencesRecreation() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        context.filesDir.resolve("datastore/liquid_player_prefs.preferences_pb").delete()
+        val firstInstance = PlayerPreferences(context)
+        val expected = listOf(
+            EqualizerPreset("Ocean Detail", listOf(-12f, -8f, -4f, -2f, 0f, 2f, 4f, 6f, 8f, 12f)),
+            EqualizerPreset("Warm Studio", listOf(2f, 2f, 1f, 0f, -1f, -1f, 0f, 1f, 2f, 2f))
+        )
+
+        firstInstance.updateCustomEqualizerPresets(expected)
+
+        val recreatedInstance = PlayerPreferences(context)
+        assertEquals(expected, recreatedInstance.customEqualizerPresetsFlow.first())
+    }
+
 }

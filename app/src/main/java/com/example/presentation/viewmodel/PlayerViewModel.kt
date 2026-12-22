@@ -316,6 +316,12 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
 
     init {
         try {
+            viewModelScope.launch {
+                preferences.customEqualizerPresetsFlow.collect { savedPresets ->
+                    _customPresets.value = savedPresets
+                }
+            }
+
             // Initialize engine & noise suppressor availability off the main thread
             viewModelScope.launch(Dispatchers.IO) {
                 try {
@@ -1134,11 +1140,23 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     fun saveCustomPreset(presetName: String, gains: List<Float>) {
-        val newPreset = EqualizerPreset(presetName, EqualizerSpec.resampleTo10Bands(gains))
-        _customPresets.update { current ->
-            current.filter { it.name != presetName } + newPreset
+        val cleanName = presetName.trim().take(48)
+        if (cleanName.isBlank()) return
+        val newPreset = EqualizerPreset(
+            cleanName,
+            EqualizerSpec.resampleTo10Bands(gains.map {
+                if (it.isFinite()) EqualizerSpec.clampGain(it) else 0f
+            })
+        )
+        viewModelScope.launch {
+            try {
+                val persisted = preferences.updateCustomEqualizerPresets(listOf(newPreset))
+                _customPresets.value = persisted
+                setEqualizerPreset(cleanName)
+            } catch (error: Exception) {
+                Log.e("Aurionyx", "Could not save custom equalizer preset", error)
+            }
         }
-        setEqualizerPreset(presetName)
     }
 
     fun setBassBoost(strengthPercent: Int) {
@@ -1941,9 +1959,8 @@ class PlayerViewModel(private val app: Application) : AndroidViewModel(app) {
                     // Presets, playlists, favorites, and Audio Pins intentionally use
                     // MERGE semantics in this release candidate. Empty backup collections
                     // do not delete existing local content. The UI must disclose this.
-                    _customPresets.update { current ->
-                        (current + backup.customPresets).associateBy { it.name }.values.toList()
-                    }
+                    val mergedPresets = preferences.updateCustomEqualizerPresets(backup.customPresets)
+                    _customPresets.value = mergedPresets
                     val plData = backup.playlists.map { Pair(it.name, it.trackUris) }
                     repository.restorePlaylistsAndFavorites(plData, backup.favoriteTrackUris)
                     audioPinRepository.restorePins(backup.audioPins)

@@ -37,6 +37,7 @@ object FloatingBubbleManager {
         }
     }
 
+    @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
     fun sync(context: Context, bubbleSettings: BubbleSettings, isPlaying: Boolean) {
         if (!hasPermission(context)) {
             FloatingDropService.stop(context)

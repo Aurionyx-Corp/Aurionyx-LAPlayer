@@ -18,6 +18,7 @@ import com.example.domain.model.FingerprintSensorPlacement
 import com.example.domain.model.RepeatMode
 import com.example.domain.model.UserProfile
 import com.example.domain.model.VisualizerMode
+import com.example.domain.model.EqualizerPreset
 import com.example.domain.audio.EqualizerSpec
 import com.example.domain.performance.GraphicsPerformanceMode
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.IOException
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "liquid_player_prefs")
@@ -108,6 +111,7 @@ class PlayerPreferences(private val context: Context) {
         val IS_SHUFFLE = booleanPreferencesKey("is_shuffle")
         val EQ_PRESET = stringPreferencesKey("eq_preset")
         val EQ_GAINS = stringPreferencesKey("eq_gains") // comma separated
+        val CUSTOM_EQ_PRESETS = stringPreferencesKey("custom_eq_presets_json")
         val PREAMP_DB = floatPreferencesKey("preamp_db")
         val BASS_BOOST = intPreferencesKey("bass_boost")
         val VIRTUALIZER = intPreferencesKey("virtualizer")
@@ -174,6 +178,69 @@ class PlayerPreferences(private val context: Context) {
         val IME_CLIPBOARD_HISTORY_ENABLED = booleanPreferencesKey("ime_clipboard_history_enabled")
         val IME_RECENT_EMOJIS = stringPreferencesKey("ime_recent_emojis")
         val GRAPHICS_PERFORMANCE_MODE = stringPreferencesKey("graphics_performance_mode")
+    }
+
+    val customEqualizerPresetsFlow: Flow<List<EqualizerPreset>> = context.dataStore.data
+        .map { prefs -> decodeCustomPresets(prefs[PreferencesKeys.CUSTOM_EQ_PRESETS].orEmpty()) }
+        .catch { emit(emptyList()) }
+        .flowOn(Dispatchers.IO)
+
+    suspend fun updateCustomEqualizerPresets(presets: List<EqualizerPreset>): List<EqualizerPreset> {
+        val incoming = normalizeCustomPresets(presets)
+        var persisted: List<EqualizerPreset> = emptyList()
+        context.dataStore.edit { prefs ->
+            // Merge against the value read inside the DataStore transaction so concurrent
+            // saves/imports cannot overwrite presets written by another coroutine.
+            val existing = decodeCustomPresets(prefs[PreferencesKeys.CUSTOM_EQ_PRESETS].orEmpty())
+            persisted = normalizeCustomPresets(existing + incoming)
+            prefs[PreferencesKeys.CUSTOM_EQ_PRESETS] = encodeCustomPresets(persisted)
+        }
+        return persisted
+    }
+
+    private fun normalizeCustomPresets(presets: List<EqualizerPreset>): List<EqualizerPreset> =
+        presets.mapNotNull { preset ->
+            val name = preset.name.trim().take(48)
+            if (name.isBlank()) null else EqualizerPreset(
+                name = name,
+                gains = EqualizerSpec.resampleTo10Bands(preset.gains.map {
+                    if (it.isFinite()) EqualizerSpec.clampGain(it) else 0f
+                })
+            )
+        }.associateBy { it.name.lowercase() }.values.toList().let { normalized ->
+            normalized.drop((normalized.size - 100).coerceAtLeast(0))
+        }
+
+    private fun encodeCustomPresets(presets: List<EqualizerPreset>): String =
+        JSONArray().apply {
+            presets.forEach { preset ->
+                put(JSONObject().apply {
+                    put("name", preset.name)
+                    put("gains", JSONArray(preset.gains))
+                })
+            }
+        }.toString()
+
+    private fun decodeCustomPresets(json: String): List<EqualizerPreset> {
+        if (json.isBlank()) return emptyList()
+        return runCatching {
+            val array = JSONArray(json)
+            buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    val name = item.optString("name").trim().take(48)
+                    if (name.isBlank()) continue
+                    val gainsArray = item.optJSONArray("gains") ?: continue
+                    val gains = buildList {
+                        for (band in 0 until gainsArray.length()) {
+                            val value = gainsArray.optDouble(band, 0.0).toFloat()
+                            add(if (value.isFinite()) EqualizerSpec.clampGain(value) else 0f)
+                        }
+                    }
+                    add(EqualizerPreset(name, EqualizerSpec.resampleTo10Bands(gains)))
+                }
+            }.distinctBy { it.name.lowercase() }.take(100)
+        }.getOrElse { emptyList() }
     }
 
     val settingsFlow: Flow<PlayerSettings> = context.dataStore.data
@@ -245,7 +312,7 @@ class PlayerPreferences(private val context: Context) {
                 isAudioReactiveEnabled = prefs[PreferencesKeys.AUDIO_REACTIVE_ENABLED] ?: true,
                 userProfile = UserProfile(
                     displayName = prefs[PreferencesKeys.USER_DISPLAY_NAME] ?: "Aurionyx User",
-                    email = prefs[PreferencesKeys.USER_EMAIL] ?: "cooolget06@gmail.com",
+                    email = prefs[PreferencesKeys.USER_EMAIL] ?: "",
                     avatarPreset = prefs[PreferencesKeys.USER_AVATAR_PRESET] ?: "neon_aurora",
                     avatarUri = prefs[PreferencesKeys.USER_AVATAR_URI],
                     isLoggedIn = prefs[PreferencesKeys.USER_IS_LOGGED_IN] ?: false
