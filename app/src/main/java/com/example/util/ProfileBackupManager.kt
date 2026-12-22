@@ -264,8 +264,10 @@ object ProfileBackupManager {
                     isEncrypted = true
                 )
             )
-        } catch (t: Throwable) {
-            Result.failure(t)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 
