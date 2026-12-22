@@ -3,4 +3,13 @@
     <string name="app_version">5 NEXT</string>
     <string name="ime_service_label">ALKeyboard</string>
     <string name="ime_subtype_label">%s</string>
+    <string name="notification_app_title">LAPlayer 5 NEXT</string>
+    <string name="notification_app_subtitle">Aurionyx Corporation · Liquid Audio Player</string>
+    <string name="notification_brand_badge">Aurionyx Corporation · LAPlayer 5 NEXT</string>
+    <string name="notification_engine_label">Hi-Res Liquid Audio Engine</string>
+    <string name="notification_edition_label">Liquid Audio</string>
+    <string name="notification_previous">Previous</string>
+    <string name="notification_play_pause">Play or Pause</string>
+    <string name="notification_next">Next</string>
+    <string name="notification_stop">Stop</string>
 </resources>
