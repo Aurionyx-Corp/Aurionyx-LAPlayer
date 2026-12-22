@@ -93,7 +93,7 @@ References:
 - The staged bundle includes the full VLC player/runtime rather than a deliberately reduced libVLC-only set. Its root includes `vlc.exe`, `axvlc.dll`, `libvlc.dll`, `libvlccore.dll`, `COPYING.txt`, `AUTHORS.txt`, and codec/plugin binaries including AOM, dav1d, avcodec, x264 and x265.
 - The Windows Gradle graph also uses `uk.co.caprica:vlcj:4.12.1`. Maven Central's published POM identifies vlcj as GPL v3, and Caprica's official project page states that vlcj is distributed under GPL; it describes a commercial license as an alternative for proprietary distribution. This is a separate release gate from the VLC plugin mix.
 - The repository root currently has no `LICENSE` file. Therefore the project has not documented a GPL-compatible project license in the checked tree. Do not infer permission to redistribute a GPL-linked desktop product from the fact that its source repository is public.
-- Before Windows distribution, the project owner must choose a documented route: (a) accept GPLv3-compatible distribution obligations for the desktop application and provide the required corresponding source and notices, or (b) obtain and retain an appropriate commercial license for vlcj and separately resolve the VLC runtime/plugin redistribution terms, or (c) replace the GPL-licensed binding/runtime architecture with components whose licenses fit the intended product distribution. A reduced VLC plugin set alone does not solve the vlcj GPL dependency.
+- Product-owner decision (2026-12-22): pursue a closed-source/proprietary LAPlayer distribution. Preferred Windows route: obtain and retain an appropriate commercial license for vlcj, then separately resolve the VLC runtime/plugin redistribution terms. Do not switch the product to GPLv3 as the default route. If commercial terms are unavailable or unsuitable, evaluate replacing the GPL-licensed binding/runtime architecture with components compatible with the proprietary product model. A reduced VLC plugin set alone does not solve the vlcj GPL dependency.
 - Do not ship the current Windows bundle until the route is selected, exact component licenses are mapped, and the required source/notice package is reviewed by a qualified licensing professional.
 
 References:
@@ -108,3 +108,13 @@ References:
 - LiteRT and the selected Whisper model have Apache-2.0 declarations; required notices still need to be packaged and the exact model binary hash retained.
 - Windows has a confirmed GPLv3 vlcj dependency and a full VLC runtime with unresolved module-level licensing. The absence of a project `LICENSE` file makes the intended app licensing route unresolved.
 - The public release remains blocked. No license was changed and no public binary was published.
+
+
+### Product licensing decision — 2026-12-22
+
+- The product owner selected a proprietary/closed-source distribution model for LAPlayer 5 NEXT under Aurionyx Corporation.
+- The preferred Windows path is to request and evaluate a commercial vlcj license. This decision is a direction, not proof that a license has been purchased, granted, or covers every use case.
+- VLC itself and every redistributed runtime/plugin component remain a separate audit. Do not assume a commercial vlcj license grants rights to VLC binaries or third-party plugins.
+- If vlcj commercial terms cannot be obtained or do not fit, evaluate replacing the binding/runtime architecture rather than silently switching the application to GPLv3.
+- Keep Windows public distribution blocked until written license terms, VLC/plugin obligations, exact component notices, and any corresponding-source requirements are reviewed and recorded.
+- Android remains on its independent dependency audit track; this product-level decision does not clear FFmpegKit, LiteRT, Whisper, or other Android components.
