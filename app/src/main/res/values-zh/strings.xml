@@ -3,4 +3,13 @@
     <string name="app_version">5 NEXT</string>
     <string name="ime_service_label">ALKeyboard</string>
     <string name="ime_subtype_label">%s</string>
+    <string name="notification_app_title">LAPlayer 5 NEXT</string>
+    <string name="notification_app_subtitle">Aurionyx Corporation · 液态音频播放器</string>
+    <string name="notification_brand_badge">Aurionyx Corporation · LAPlayer 5 NEXT</string>
+    <string name="notification_engine_label">高解析度液态音频引擎</string>
+    <string name="notification_edition_label">液态音频</string>
+    <string name="notification_previous">上一首</string>
+    <string name="notification_play_pause">播放或暂停</string>
+    <string name="notification_next">下一首</string>
+    <string name="notification_stop">停止</string>
 </resources>
