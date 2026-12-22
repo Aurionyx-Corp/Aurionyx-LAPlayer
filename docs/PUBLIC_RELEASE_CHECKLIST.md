@@ -50,3 +50,23 @@ This checklist is the release gate for Android and Windows. CI preview artifacts
 - Whisper download authenticity is now pinned to the published SHA-256 for LiteRT Community revision `d92f0ee`; real-device inference and offline behavior still require testing.
 - VLC and FFmpeg redistribution/license obligations must be checked against the exact binaries packaged.
 - Do not publish until all release-gate items above are completed.
+
+
+## Release gate refresh — 2026-12-22 (latest repository state)
+
+This section supersedes earlier branch-count and PR-state observations above where they differ.
+
+- Current integration branch: `feature/al-keyboard-whisper-expressive`, head `2e01ebf4b008d9d13175617376f619ee274648d1`.
+- The integration branch is **272 commits ahead of `main` and 0 behind**. This is a broad product integration (Android, Windows, shared UI, persistence, security, build workflows, and release documentation), not a small release patch. A clean fast-forward is technically possible, but a direct merge to `main` is not approved by release evidence yet.
+- `main` remains unchanged at `abc414b27f89ea51ac8a00760c87bf99995fbdfb`.
+- PR #9 (durable equalizer presets) is merged into the integration branch; its exact-head Android PR and push workflows completed successfully.
+- PR #13 (notification branding) is merged into the integration branch. Its Android workflow was still reported in progress at the latest status check; do not count this as a passing CI result until the exact-head workflow completes successfully.
+- PR #14 (remove synthetic default profile identity) is open on the current integration base; Android workflow is in progress.
+- PR #15 (guard profile import when the local account is missing and propagate cancellation) is open on the current integration base; Android workflow is in progress. This is a narrow guard, **not** atomic rollback across Room, DataStore, and media repositories.
+- Older PR #8 and #11 were closed as superseded by #14 and #15 respectively; their replacement changes were recreated on the current integration base with backup branches.
+- Current workflow runs for the integration head include Android and Windows builds; at the latest poll they were still in progress. Do not infer success from an active run or from an older commit's green check.
+- The current VLC bundle remains a licensing blocker: the staged runtime is a full 584-file / 187.93 MiB VLC distribution with GPL-licensed modules among the plugins. Do not distribute the existing Windows package until the licensing route is resolved and reviewed.
+- The Android FFmpegKit native/transitive inventory and exact shipped notices remain incomplete. The Whisper Tiny model hash is pinned, but attribution/notices still need to be included and verified against the final package.
+- No public release, tag, or binary publication has been created. This checklist refresh is documentation only.
+- The user has authorized safe merges when evidence supports them. That does not waive release gates: do not merge the 272-commit integration branch into `main` until exact-head Android and Windows CI is green, critical licensing/security checks are resolved, and install/upgrade acceptance is recorded.
+
