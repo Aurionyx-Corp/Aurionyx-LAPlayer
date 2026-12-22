@@ -61,3 +61,15 @@ This checklist is the release gate for Android and Windows. CI preview artifacts
 - LiteRT 2.3.0 and the pinned Whisper model declare Apache-2.0; final notices/attribution must still be included with the release.
 - Android signed-build verification hardening is proposed in PR #18. It adds apksigner verification, compares the APK signer SHA-256 with the configured upload certificate, checks the preserved application ID and LAPlayer 5 NEXT version metadata, and creates a SHA-256 sidecar. The PR and trusted push build must pass before this gate can be marked complete.
 - No release tag or public artifact was created. Physical device and installer upgrade tests remain assigned to the owner; automated CI does not replace them.
+
+
+## Product licensing decision — 2026-12-22
+
+- [x] Product owner selected a proprietary/closed-source distribution model for LAPlayer 5 NEXT.
+- [ ] Request and evaluate a commercial vlcj license for the proprietary Windows distribution route.
+- [ ] Independently map and clear the exact VLC runtime and every bundled plugin/codec license; a vlcj commercial license does not automatically clear VLC or third-party components.
+- [ ] If commercial vlcj terms are unavailable or unsuitable, evaluate replacing the binding/runtime architecture. Do not switch the product to GPLv3 without a separate explicit decision.
+- [ ] Record written license grant/terms and have the exact Windows distribution package reviewed before publication.
+- [ ] Complete Android FFmpegKit/LiteRT/Whisper/native dependency and notice audit independently.
+
+The proprietary-model decision does not itself grant redistribution rights. Windows public distribution remains blocked until the required written permissions and component-level obligations are verified.
